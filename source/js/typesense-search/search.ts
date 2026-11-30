@@ -7,6 +7,7 @@ import type { SearchResponse } from "typesense";
 import type {
   HitDocument,
   SearchHit,
+  SearchRunResult,
   FacetCount,
   FacetData,
   TypesenseSearchConfig,
@@ -55,7 +56,7 @@ export function createSearchRunner(
   facetFields: string[],
   onPageChange: (page: number) => void,
   onSearchComplete?: (query: string, found: number) => void,
-): (state: UrlState) => Promise<FacetData | null> {
+): (state: UrlState) => Promise<SearchRunResult | null> {
   let latestRequestId = 0;
 
   return (state: UrlState) =>
@@ -86,7 +87,7 @@ export async function runSearch(
   onSearchComplete?: (query: string, found: number) => void,
   requestId?: number,
   getLatestRequestId?: () => number,
-): Promise<FacetData | null> {
+): Promise<SearchRunResult | null> {
   const q = state.query.trim() || "*";
   const hasQuery = !!state.query.trim();
   const hasFacets = Object.values(state.facetFilters).some(
@@ -173,8 +174,12 @@ export async function runSearch(
       return null;
     }
 
+    let hits: SearchHit[] = [];
+    let found = 0;
+
     if (shouldSearch && response) {
-      const hits = (response.hits ?? []) as SearchHit[];
+      hits = (response.hits ?? []) as SearchHit[];
+      found = response.found ?? hits.length;
       if (hasQuery) {
         onSearchComplete?.(state.query, response.found ?? 0);
       }
@@ -223,7 +228,6 @@ export async function runSearch(
             "[data-js-search-results-count]",
           );
           if (countEl) {
-            const found = response.found ?? hits.length;
             const singular =
               countEl.getAttribute("data-lang-singular") ??
               window.typesenseI18n?.resultSingular ??
@@ -245,13 +249,31 @@ export async function runSearch(
       facetData[field] = extractFacetCounts(facetResponses[i], field);
     });
 
-    return facetData;
+    return {
+      state,
+      found,
+      hits,
+      facetData,
+      isEmptyQuery: !shouldSearch,
+      hasError: false,
+    };
   } catch (err) {
+    if (requestId !== undefined && getLatestRequestId && requestId !== getLatestRequestId()) {
+      return null;
+    }
+
     console.error("[TypesenseSearch] Search error:", err);
     const errorMsg =
       window.typesenseI18n?.searchError ?? "Search failed. Please try again.";
     resultsEl.innerHTML = `<li class="ts-search-results__item" role="alert"><p class="ts-search-error">${errorMsg}</p></li>`;
     if (paginationEl) paginationEl.innerHTML = "";
-    return null;
+    return {
+      state,
+      found: 0,
+      hits: [],
+      facetData: null,
+      isEmptyQuery: !shouldSearch,
+      hasError: true,
+    };
   }
 }

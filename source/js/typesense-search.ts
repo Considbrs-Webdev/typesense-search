@@ -5,12 +5,17 @@ import "@awesome.me/webawesome/dist/components/radio-group/radio-group.js";
 import "@awesome.me/webawesome/dist/components/radio/radio.js";
 
 import { createClient } from "./typesense-search/client";
+import { createSearchController } from "./typesense-search/events";
 import { createSearchRunner } from "./typesense-search/search";
 import { getHitTemplates } from "./typesense-search/templates";
 import { getUrlState, updateUrlState } from "./typesense-search/url-state";
 import { setupFacets, programmaticUpdates } from "./typesense-search/facets";
 import { loadWebAwesomeLocale } from "./typesense-search/webawesome-locale";
 import { createSearchStatisticsTracker } from "./typesense-search/search-statistics";
+import type { SearchInputSource } from "./typesense-search/types";
+
+const searchController = createSearchController();
+window.typesenseSearch = searchController.publicApi;
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -98,6 +103,16 @@ function init(): void {
   );
 
   let isFirstSearch = true;
+  let debounceTimer: ReturnType<typeof setTimeout>;
+
+  searchController.bind({
+    container,
+    inputEl,
+    setQuery: (query: string) => {
+      clearTimeout(debounceTimer);
+      updateUrlState({ query, page: 1 });
+    },
+  });
 
   const finishFirstLoad = (): void => {
     if (!isFirstSearch) return;
@@ -106,10 +121,15 @@ function init(): void {
     isFirstSearch = false;
   };
 
-  const triggerSearch = (): void => {
-    search(getUrlState())
-      .then((facetData) => {
-        facets.render(facetData);
+  const triggerSearch = (isInitialLoad = false): void => {
+    const state = getUrlState();
+    searchController.emitQuery(state, isInitialLoad);
+
+    search(state)
+      .then((runResult) => {
+        if (!runResult) return;
+
+        facets.render(runResult.facetData);
 
         // Mirror count into the mobile sidebar panel
         const countEl = container.querySelector<HTMLElement>(
@@ -124,7 +144,7 @@ function init(): void {
 
         // Update the summary sentence below the search input.
         if (summaryEl) {
-          const { query } = getUrlState();
+          const { query } = runResult.state;
           const countText = countEl?.textContent?.trim() ?? "";
           const template = summaryEl.dataset.langTemplate ?? "";
 
@@ -136,7 +156,8 @@ function init(): void {
           );
           // An error message also leaves the count empty; don't report that as
           // "0 results".
-          const hasError = !!resultsEl.querySelector(".ts-search-error");
+          const hasError =
+            runResult.hasError || !!resultsEl.querySelector(".ts-search-error");
           const resultText = hasError ? "" : countText || zeroText;
 
           if (query && resultText && template) {
@@ -149,6 +170,7 @@ function init(): void {
         }
 
         finishFirstLoad();
+        searchController.emitResults(runResult);
       })
       .catch(() => {
         finishFirstLoad();
@@ -191,6 +213,7 @@ function init(): void {
     const { query, sort, facetFilters } = getUrlState();
 
     (inputEl as any).value = query;
+    searchController.syncInputValue(query);
 
     if (sortEl) {
       programmaticUpdates.add(sortEl);
@@ -207,8 +230,8 @@ function init(): void {
 
   facets.bindEvents();
 
-  let debounceTimer: ReturnType<typeof setTimeout>;
-  const onInput = (value: string): void => {
+  const onInput = (value: string, source: SearchInputSource): void => {
+    searchController.emitInput(value, source);
     clearTimeout(debounceTimer);
     if (config.debounce) {
       debounceTimer = setTimeout(
@@ -220,12 +243,12 @@ function init(): void {
     }
   };
   inputEl.addEventListener("input", () =>
-    onInput((inputEl as any).value ?? ""),
+    onInput((inputEl as any).value ?? "", "input"),
   );
   inputEl.addEventListener("change", () =>
-    onInput((inputEl as any).value ?? ""),
+    onInput((inputEl as any).value ?? "", "change"),
   );
-  inputEl.addEventListener("wa-clear", () => onInput(""));
+  inputEl.addEventListener("wa-clear", () => onInput("", "clear"));
 
   inputEl.closest("form")?.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -294,11 +317,18 @@ function init(): void {
   updateDocumentTitle();
   updateTranslateLinks();
   syncUiFromUrl();
-  triggerSearch();
+  searchController.emitReady(getUrlState());
+  triggerSearch(true);
 }
 
 async function boot(): Promise<void> {
   await loadWebAwesomeLocale();
+  const inputEl = document.querySelector<
+    HTMLElement & { updateComplete?: Promise<unknown> }
+  >("[data-js-search-page-container] [data-js-search-page-search-input]");
+  if (inputEl?.updateComplete) {
+    await inputEl.updateComplete.catch(() => {});
+  }
   init();
 }
 

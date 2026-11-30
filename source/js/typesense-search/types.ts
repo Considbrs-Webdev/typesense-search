@@ -2,6 +2,8 @@
 // Shared types
 // ---------------------------------------------------------------------------
 
+import type { UrlState } from "./url-state";
+
 export interface FacetConfig {
   field: string;
   label: string;
@@ -62,6 +64,7 @@ declare global {
     typesenseI18n?: TypesenseI18n;
     typesenseQuickSearchI18n?: TypesenseQuickSearchI18n;
     typesenseSearchStatisticsConsent?: boolean;
+    typesenseSearch?: TypesenseSearchPublicApi;
   }
 }
 
@@ -80,3 +83,64 @@ export interface FacetCount {
 
 /** Dynamic map of facet field → counts array returned by runSearch. */
 export type FacetData = Record<string, FacetCount[]>;
+
+export interface SearchRunResult {
+  state: UrlState;
+  found: number;
+  hits: SearchHit[];
+  facetData: FacetData | null;
+  isEmptyQuery: boolean;
+  hasError: boolean;
+}
+
+export type SearchInputSource = "input" | "change" | "clear";
+
+export interface TypesenseSearchElements {
+  container: HTMLElement;
+  inputEl: HTMLElement;
+  nativeInputEl: HTMLInputElement | null;
+}
+
+export interface TypesenseSearchReadyDetail extends TypesenseSearchElements {
+  state: UrlState;
+}
+
+export interface TypesenseSearchInputDetail extends TypesenseSearchElements {
+  query: string;
+  source: SearchInputSource;
+}
+
+export interface TypesenseSearchQueryDetail
+  extends UrlState,
+    TypesenseSearchElements {
+  isInitialLoad: boolean;
+}
+
+export interface TypesenseSearchResultsDetail
+  extends UrlState,
+    TypesenseSearchElements {
+  found: number;
+  hits: SearchHit[];
+  facetData: FacetData | null;
+  isEmptyQuery: boolean;
+  hasError: boolean;
+}
+
+export interface TypesenseSearchEventMap {
+  ready: TypesenseSearchReadyDetail;
+  input: TypesenseSearchInputDetail;
+  query: TypesenseSearchQueryDetail;
+  results: TypesenseSearchResultsDetail;
+}
+
+export interface TypesenseSearchPublicApi {
+  getState: () => UrlState;
+  getLastResults: () => TypesenseSearchResultsDetail | null;
+  getElements: () => TypesenseSearchElements | null;
+  setQuery: (query: string) => void;
+  on: <K extends keyof TypesenseSearchEventMap>(
+    event: K,
+    handler: (detail: TypesenseSearchEventMap[K]) => void,
+    options?: { immediate?: boolean },
+  ) => () => void;
+}

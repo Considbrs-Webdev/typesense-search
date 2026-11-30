@@ -1188,6 +1188,64 @@ Keep the `data-js-*` attributes and `{SEARCH_HIT_*}` placeholders; the front-end
 
 **HTTP client:** the Typesense PHP client needs a PSR-18 client. If one is installed (Municipio ships Guzzle) it is used; otherwise the plugin falls back to a client built on the WordPress HTTP API, so no extra package is required.
 
+### 8.6 Extending the search page (layout slots and JavaScript events)
+
+External plugins and themes can inject custom markup into specific areas of the search page and react to search activity in JavaScript without overriding templates or coupling vendor-specific logic to this plugin.
+
+#### PHP layout slot filters
+
+Both the Municipio Blade view (`views/search.blade.php`) and the plain WordPress view (`views/plain/search.php`) render five filterable HTML slots:
+
+- `typesense_search/before_search` — above `<section data-js-search-page-container>`
+- `typesense_search/before_results` — inside the main search column, below the search input bar and above the results / no-results containers
+- `typesense_search/no_results` — inside `[data-js-no-hits-container]`, shown automatically only when a search returns 0 hits
+- `typesense_search/after_results` — inside the main search column, below the results and pagination
+- `typesense_search/after_search` — below `<section data-js-search-page-container>`
+
+> **Full-page caching note:** When Typesense search is active, `NeutralSearchPage` keeps the server-rendered HTML independent of `?s=` so page caches can store a single copy. Return static container markup from PHP slot filters and populate or update query-dependent content client-side using the JavaScript events below.
+
+```php
+add_filter('typesense_search/before_results', function (string $html): string {
+    return $html . '<div data-external-search-suggestions hidden></div>';
+});
+
+add_filter('typesense_search/after_results', function (string $html): string {
+    return $html . '<div class="search-shortcuts">…</div>';
+});
+```
+
+#### JavaScript lifecycle events and `window.typesenseSearch`
+
+The search page dispatches bubbling `CustomEvent`s (listen on `window`, `document`, `[data-js-search-page-container]`, or `#ts-search-field`) and exposes `window.typesenseSearch`:
+
+| Event                      | Fired when                                                                                          | Key `event.detail` properties                                                                                         |
+| -------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `typesense-search:ready`   | Search UI has initialized                                                                           | `state`, `container`, `inputEl`, `nativeInputEl`                                                                      |
+| `typesense-search:input`   | User types into or clears the search input (un-debounced, once per value change)                    | `query`, `source` (`'input' \| 'change' \| 'clear'`), `container`, `inputEl`, `nativeInputEl`                         |
+| `typesense-search:query`   | A committed search starts (initial URL load, debounced input, submit, clear, facet/sort/page, back) | `query`, `page`, `sort`, `facetFilters`, `isInitialLoad`, `container`, `inputEl`, `nativeInputEl`                     |
+| `typesense-search:results` | A non-stale search finishes (hits, 0 hits, empty query reset, or error)                             | `query`, `found`, `hits`, `page`, `sort`, `facetFilters`, `facetData`, `isEmptyQuery`, `hasError`, `container`, `...` |
+
+`nativeInputEl` resolves the underlying `<input>` inside `<wa-input>`'s Shadow DOM (or the `<input>` itself if a plain input is used).
+
+For third-party scripts that load asynchronously and might register after the initial URL search has already run, `window.typesenseSearch.on(event, handler)` automatically replays the most recent `ready`, `query`, or `results` payload on subscription (pass `{ immediate: false }` to disable) and returns an unsubscribe function:
+
+```js
+const unsubscribe = window.typesenseSearch?.on('results', ({ query, found, isEmptyQuery }) => {
+    const box = document.querySelector('[data-external-search-suggestions]');
+    if (!box) return;
+
+    if (isEmptyQuery || !query.trim()) {
+        box.hidden = true;
+        return;
+    }
+
+    // Update external suggestions/recommendations for `query` (e.g. always, or when `found === 0`).
+    box.hidden = false;
+});
+```
+
+Additional helpers on `window.typesenseSearch`: `getState()`, `getLastResults()`, `getElements()`, and `setQuery(query)`.
+
 ---
 
 ## 9. WordPress hooks and filters reference
@@ -1230,6 +1288,11 @@ Both hooks are wired in `IndexingHooks` during bootstrap, so they are available 
 | ------------------------------------------ | --------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `typesense_search/use_plain_template`      | `bool $use`                             | Force the plain PHP search template on or off (default: on unless Municipio is active)        |
 | `typesense_search/block_template_parts`    | `array{header: string, footer: string}` | Template part slugs wrapped around the search page in block themes                            |
+| `typesense_search/before_search`           | `string $html, array $data`             | Extra HTML rendered above the search page container                                           |
+| `typesense_search/before_results`          | `string $html, array $data`             | Extra HTML rendered below the search input bar and above the results                          |
+| `typesense_search/no_results`              | `string $html, array $data`             | Extra HTML rendered inside the zero-results container (visible when a search returns 0 hits)  |
+| `typesense_search/after_results`           | `string $html, array $data`             | Extra HTML rendered below the results and pagination in the main search column                |
+| `typesense_search/after_search`            | `string $html, array $data`             | Extra HTML rendered below the search page container                                           |
 
 #### Hit template filters
 
