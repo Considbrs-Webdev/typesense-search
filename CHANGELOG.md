@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.0] - 2026-11-30
+
+### Added
+
+- Five layout slot filters on the search page (`typesense_search/before_search`, `typesense_search/before_results`, `typesense_search/no_results`, `typesense_search/after_results`, and `typesense_search/after_search`) so plugins and themes can insert custom sections in both Municipio and plain WordPress templates without overriding views.
+- Frontend search lifecycle events (`typesense-search:ready`, `typesense-search:input`, `typesense-search:query`, and `typesense-search:results`) and `window.typesenseSearch` so external scripts can react to searches, inspect the current state, or update the query programmatically.
+
+### Fixed
+
+- When a search request fails, the "no results" section is now hidden and the error message is shown even if the results container was previously hidden.
+
 ## [1.10.2] - 2026-11-09
 
 ### Fixed
