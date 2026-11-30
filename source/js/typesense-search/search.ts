@@ -265,6 +265,21 @@ export async function runSearch(
     console.error("[TypesenseSearch] Search error:", err);
     const errorMsg =
       window.typesenseI18n?.searchError ?? "Search failed. Please try again.";
+    const resultsContainer = resultsEl.closest<HTMLElement>(
+      "[data-js-search-results-container]",
+    );
+    const noHitsContainer =
+      resultsContainer?.parentElement?.querySelector<HTMLElement>(
+        "[data-js-no-hits-container]",
+      );
+    if (noHitsContainer) noHitsContainer.style.display = "none";
+    if (resultsContainer) {
+      resultsContainer.style.display = "";
+      const countEl = resultsContainer.querySelector<HTMLElement>(
+        "[data-js-search-results-count]",
+      );
+      if (countEl) countEl.textContent = "";
+    }
     resultsEl.innerHTML = `<li class="ts-search-results__item" role="alert"><p class="ts-search-error">${errorMsg}</p></li>`;
     if (paginationEl) paginationEl.innerHTML = "";
     return {
