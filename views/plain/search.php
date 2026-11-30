@@ -7,6 +7,7 @@
  * @var string               $homeUrl
  * @var string               $sortDisplay
  * @var string[]             $hitTemplates
+ * @var array<string,string> $searchSlots
  */
 
 use TypesenseSearch\Frontend\PlainSearchTemplate;
@@ -28,6 +29,10 @@ if (!defined('WPINC')) {
         <button type="submit"><?php echo esc_html($lang->search); ?></button>
     </form>
 </noscript>
+
+<?php if (!empty($searchSlots['before_search'])) : ?>
+    <?php echo $searchSlots['before_search']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+<?php endif; ?>
 
 <section class="ts-plain__container" data-js-search-page-container aria-busy="true">
     <form class="ts-search" method="get" action="<?php echo esc_url($homeUrl ?? home_url('/')); ?>">
@@ -59,6 +64,10 @@ if (!defined('WPINC')) {
                         </button>
                     </div>
 
+                    <?php if (!empty($searchSlots['before_results'])) : ?>
+                        <?php echo $searchSlots['before_results']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                    <?php endif; ?>
+
                     <div class="wa-stack ts-results-container" data-js-search-results-container>
                         <p class="ts-search-summary" data-js-search-summary
                             data-lang-template="<?php echo esc_attr($lang->searchSummaryTemplate); ?>"
@@ -76,9 +85,16 @@ if (!defined('WPINC')) {
                             <h2><?php echo esc_html($lang->noResults); ?></h2>
                             <span><?php echo esc_html($lang->noResultsMessage); ?></span>
                         </div>
+                        <?php if (!empty($searchSlots['no_results'])) : ?>
+                            <?php echo $searchSlots['no_results']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                        <?php endif; ?>
                     </div>
 
                     <div class="ts-pagination" data-js-search-pagination></div>
+
+                    <?php if (!empty($searchSlots['after_results'])) : ?>
+                        <?php echo $searchSlots['after_results']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                    <?php endif; ?>
                 </div>
 
                 <aside class="ts-filter-sidebar wa-stack" data-js-filter-sidebar>
@@ -124,3 +140,7 @@ if (!defined('WPINC')) {
         <?php PlainSearchTemplate::render('hits/hit-' . sanitize_key($templateKey) . '.php'); ?>
     <?php endforeach; ?>
 </section>
+
+<?php if (!empty($searchSlots['after_search'])) : ?>
+    <?php echo $searchSlots['after_search']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+<?php endif; ?>

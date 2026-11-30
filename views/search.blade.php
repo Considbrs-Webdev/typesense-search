@@ -23,6 +23,8 @@
         </form>
     </noscript>
 
+    {!! $searchSlots['before_search'] ?? '' !!}
+
     {{-- Search interface --}}
     <section class="o-container u-margin__top--2 u-margin__bottom--8" data-js-search-page-container aria-busy="true">
         <div class="o-grid">
@@ -65,6 +67,8 @@
                                     </button>
                                 </div>
 
+                                {!! $searchSlots['before_results'] ?? '' !!}
+
                                 <div class="wa-stack ts-results-container" data-js-search-results-container>
 
                                     {{-- Summary sentence: "Din sökning X gav Y träffar" (populated by JS) --}}
@@ -86,9 +90,12 @@
                                         <h2>{{ $lang->noResults }}</h2>
                                         <span>{{ $lang->noResultsMessage }}</span>
                                     </div>
+                                    {!! $searchSlots['no_results'] ?? '' !!}
                                 </div>
 
                                 <div class="ts-pagination" data-js-search-pagination></div>
+
+                                {!! $searchSlots['after_results'] ?? '' !!}
                             </div>
 
                             {{-- Right: filter sidebar. On desktop: sticky column. On mobile: fixed slide-in panel. --}}
@@ -150,5 +157,7 @@
             </div>
         </div>
     </section>
+
+    {!! $searchSlots['after_search'] ?? '' !!}
 
 @stop

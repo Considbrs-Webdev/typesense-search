@@ -10,6 +10,25 @@ use TypesenseSearch\Services\SettingsRepository;
  */
 class EnrichSearchTemplate
 {
+	public const FILTER_BEFORE_SEARCH  = 'typesense_search/before_search';
+	public const FILTER_BEFORE_RESULTS = 'typesense_search/before_results';
+	public const FILTER_NO_RESULTS     = 'typesense_search/no_results';
+	public const FILTER_AFTER_RESULTS  = 'typesense_search/after_results';
+	public const FILTER_AFTER_SEARCH   = 'typesense_search/after_search';
+
+	/**
+	 * Map of template slot keys to their WordPress filter hooks.
+	 *
+	 * @var array<string, string>
+	 */
+	public const SLOTS = [
+		'before_search'  => self::FILTER_BEFORE_SEARCH,
+		'before_results' => self::FILTER_BEFORE_RESULTS,
+		'no_results'     => self::FILTER_NO_RESULTS,
+		'after_results'  => self::FILTER_AFTER_RESULTS,
+		'after_search'   => self::FILTER_AFTER_SEARCH,
+	];
+
 	public function __construct(private readonly SettingsRepository $settings)
 	{
 		add_filter('Municipio/Template/viewData', [$this, 'addTypesenseViewData'], 10, 1);
@@ -94,6 +113,24 @@ class EnrichSearchTemplate
 			 */
 			$data['hitTemplateViews'][$key] = (string) apply_filters('Municipio/TypesenseSearch/hitTemplateView', $defaultView, $key);
 		}
+
+		// Extensible HTML slots around the search interface and results.
+		// Because NeutralSearchPage keeps server output query-independent for full-page
+		// caching, filters should return static container markup and react to the active
+		// query client-side via the typesense-search:* DOM events or window.typesenseSearch.
+		$existingSlots = is_array($data['searchSlots'] ?? null) ? $data['searchSlots'] : [];
+		$searchSlots   = [];
+		foreach (self::SLOTS as $slot => $hook) {
+			$default = isset($existingSlots[$slot]) ? (string) $existingSlots[$slot] : '';
+			/**
+			 * Filters extra HTML markup rendered in a search page slot.
+			 *
+			 * @param string               $html Current HTML markup for the slot (default '').
+			 * @param array<string, mixed> $data Enriched search template view data.
+			 */
+			$searchSlots[$slot] = (string) apply_filters($hook, $default, $data);
+		}
+		$data['searchSlots'] = $searchSlots;
 
 		return $data;
 	}
