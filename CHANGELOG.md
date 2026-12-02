@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.12.0-rc.1] - 2026-12-02
+
+### Added
+
+- An extension slot (`.ts-qs-slot`) in the Quick Search dropdown and mobile overlay, placed beneath the autocomplete hits and above the "See all results" link, so plugins and themes can append custom content (such as expandable Q&A items) with automatic height recalibration and keyboard `Tab` / `Escape` support.
+- Quick Search lifecycle events (`typesense-quick-search:ready`, `typesense-quick-search:query`, `typesense-quick-search:results`, and `typesense-quick-search:close`) and `window.typesenseQuickSearch` so external scripts can react to autocomplete queries and results.
+
 ## [1.11.0] - 2026-11-30
 
 ### Added
