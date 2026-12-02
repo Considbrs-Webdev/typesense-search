@@ -39,7 +39,7 @@ const ITEM_CLASS = "ts-qs-item";
 const FOOTER_CLASS = "ts-qs-footer";
 const MOBILE_OVERLAY_QUERY = "(max-width: 767px)";
 const FOCUSABLE_SELECTOR =
-  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), details > summary:first-of-type, audio[controls], video[controls], [contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex="-1"])';
 
 interface QuickSearchOptions {
   selector?: string;
@@ -150,10 +150,13 @@ function attachQuickSearch(
   let isOpen = false;
   let debounceTimer: ReturnType<typeof setTimeout>;
   let lastSearchedQuery = "";
+  let lastEmittedQuery = "";
   let latestRequestId = 0;
+  let emittedRequestId = 0;
   let inFlightRequestId = 0;
   let hasCompletedSearch = false;
   let lastSearchFailed = false;
+  let dismissedByUser = false;
   let calibrateRaf = 0;
   let pointerInsideDropdown = false;
   let suppressNextFocusOpen = false;
@@ -251,13 +254,21 @@ function attachQuickSearch(
     );
   }
 
+  function isVisibleInSlot(el: HTMLElement): boolean {
+    if (el.closest("[hidden]") !== null) return false;
+    const closedDetails = el.closest("details:not([open])");
+    if (closedDetails) {
+      const summary = closedDetails.querySelector(":scope > summary");
+      if (!summary || !summary.contains(el)) return false;
+    }
+    return el.getClientRects().length > 0;
+  }
+
   function getVisibleFocusableSlotElements(): HTMLElement[] {
     if (!hasSlotContent()) return [];
     return Array.from(
       slotEl.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-    ).filter(
-      (el) => el.closest("[hidden]") === null && el.getClientRects().length > 0,
-    );
+    ).filter(isVisibleInSlot);
   }
 
   function hasFocusableSlotContent(): boolean {
@@ -295,6 +306,7 @@ function attachQuickSearch(
 
   function open(): void {
     if (isOpen || !isEnabled()) return;
+    dismissedByUser = false;
     isOpen = true;
     dropdown.hidden = false;
     input.setAttribute("aria-expanded", "true");
@@ -308,6 +320,14 @@ function attachQuickSearch(
   }
 
   function close(reason: QuickSearchCloseReason = "outside"): void {
+    if (
+      reason === "escape" ||
+      reason === "outside" ||
+      reason === "blur" ||
+      reason === "disabled"
+    ) {
+      dismissedByUser = true;
+    }
     if (!isOpen) return;
     isOpen = false;
     activeIndex = -1;
@@ -517,7 +537,11 @@ function attachQuickSearch(
         syncAuxState();
         scheduleCalibrate();
       } else if (
+        !dismissedByUser &&
+        lastSearchFailed &&
         inFlightRequestId === 0 &&
+        (document.activeElement === input ||
+          dropdown.contains(document.activeElement)) &&
         input.value.trim() !== "" &&
         hasSlotContent()
       ) {
@@ -549,7 +573,7 @@ function attachQuickSearch(
     const isFooter = !footerEl.hidden && index === currentHits.length;
     activeIndex = index;
 
-    if (!isFooter && currentHits.length > 0) {
+    if (index >= 0 && !isFooter && currentHits.length > 0) {
       // Slide the window by exactly one row if needed (never jump by more).
       if (index < windowStart) {
         windowStart = index;
@@ -648,7 +672,10 @@ function attachQuickSearch(
     }
 
     const requestId = ++latestRequestId;
+    emittedRequestId = requestId;
+    lastEmittedQuery = query;
     inFlightRequestId = requestId;
+    dismissedByUser = false;
     const isLatestRequest = makeIsLatestRequest(requestId);
 
     quickSearchController.emitQuery({
@@ -694,6 +721,7 @@ function attachQuickSearch(
     } catch (e) {
       if (requestId === latestRequestId) {
         inFlightRequestId = 0;
+        emittedRequestId = 0;
         hasCompletedSearch = true;
         lastSearchFailed = true;
         currentHits = [];
@@ -727,15 +755,21 @@ function attachQuickSearch(
       close("disabled");
       return;
     }
-    // Invalidate an in-flight response as soon as the user changes the term.
-    latestRequestId++;
-    inFlightRequestId = 0;
+    dismissedByUser = false;
     clearTimeout(debounceTimer);
     const q = input.value;
     if (!q.trim()) {
+      latestRequestId++;
+      emittedRequestId = 0;
+      inFlightRequestId = 0;
       const hadState =
-        isOpen || lastSearchedQuery !== "" || slotEl.childElementCount > 0 || !slotEl.hidden;
+        isOpen ||
+        lastSearchedQuery !== "" ||
+        lastEmittedQuery !== "" ||
+        slotEl.childElementCount > 0 ||
+        !slotEl.hidden;
       lastSearchedQuery = "";
+      lastEmittedQuery = "";
       currentHits = [];
       hasCompletedSearch = false;
       lastSearchFailed = false;
@@ -748,7 +782,12 @@ function attachQuickSearch(
       }
       return;
     }
-    if (q === lastSearchedQuery) return;
+    if (q === lastEmittedQuery && latestRequestId === emittedRequestId) {
+      return;
+    }
+    // Invalidate an in-flight response as soon as the user changes the term.
+    latestRequestId++;
+    inFlightRequestId = 0;
     const delay = config.debounce !== false ? (config.debounceDelay ?? 300) : 0;
     debounceTimer = setTimeout(() => runSearch(q), delay);
   });
