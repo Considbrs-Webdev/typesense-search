@@ -76,6 +76,29 @@
   position: relative;
   overflow: hidden;
   flex: 0 0 auto;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+// External extension slot (hidden unless populated by a listener)
+.ts-qs-slot {
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid var(--ts-qs-item-divider, rgba(0, 0, 0, 0.06));
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.ts-qs-results[hidden] + .ts-qs-no-results[hidden] + .ts-qs-slot {
+  border-top: 0;
 }
 
 // ── Scrollbar track (position indicator) ────────────────────────────────────
@@ -192,6 +215,10 @@
   color: var(--ts-qs-no-results-color, #888);
   font-style: italic;
   text-align: center;
+
+  &[hidden] {
+    display: none;
+  }
 }
 
 // "See all results" footer link
@@ -200,6 +227,7 @@
 //  --ts-qs-footer-hover-bg    Footer hover background    default: rgba(0,0,0,.06)
 a.ts-qs-footer {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
   padding: var(--ts-qs-item-padding, 10px 16px);
@@ -211,6 +239,10 @@ a.ts-qs-footer {
   text-decoration: none;
   cursor: pointer;
   transition: background 0.1s;
+
+  &[hidden] {
+    display: none;
+  }
 
   &.is-active,
   &:hover {

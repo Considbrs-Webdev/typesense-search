@@ -3,11 +3,20 @@
 // ---------------------------------------------------------------------------
 
 import { createClient } from "./typesense-search/client";
-import type { TypesenseSearchConfig, SearchHit } from "./typesense-search/types";
+import type {
+  QuickSearchCloseReason,
+  QuickSearchMode,
+  SearchHit,
+  TypesenseSearchConfig,
+} from "./typesense-search/types";
 import { loadWebAwesomeLocale } from "./typesense-search/webawesome-locale";
 import { getQueryByWeights, INFIX, QUERY_BY } from "./typesense-search/search-params";
 import { createSearchStatisticsTracker } from "./typesense-search/search-statistics";
 import { decodeHtmlEntities, escapeHtmlPreservingMarks } from "./typesense-search/html";
+import { createQuickSearchController } from "./typesense-search/quick-search-events";
+
+const quickSearchController = createQuickSearchController();
+window.typesenseQuickSearch = quickSearchController.publicApi;
 
 interface QuickSearchSelectorEntry {
   selector: string;
@@ -29,8 +38,11 @@ const DEFAULT_HITS = 5;
 const ITEM_CLASS = "ts-qs-item";
 const FOOTER_CLASS = "ts-qs-footer";
 const MOBILE_OVERLAY_QUERY = "(max-width: 767px)";
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 interface QuickSearchOptions {
+  selector?: string;
   sibling?: boolean;
   /** Places the results inside a modal's available result area. */
   container?: HTMLElement;
@@ -84,6 +96,7 @@ function attachQuickSearch(
   if (!client) return;
 
   const {
+    selector = "",
     sibling = false,
     container,
     searchUrlInput,
@@ -91,14 +104,17 @@ function attachQuickSearch(
     responsiveQuery,
   } = options;
   const isOverlay = Boolean(container);
+  const mode: QuickSearchMode = isOverlay
+    ? "overlay"
+    : sibling
+      ? "sibling"
+      : "dropdown";
 
   const dropdown = document.createElement("div");
   const dropdownId = `ts-qs-dropdown-${Math.random().toString(36).slice(2, 8)}`;
+  const listboxId = `${dropdownId}-listbox`;
   dropdown.className = "ts-quick-search";
   dropdown.id = dropdownId;
-  dropdown.setAttribute("role", "listbox");
-  dropdown.setAttribute("aria-label", "Quick search results");
-  dropdown.setAttribute("aria-live", "polite");
   dropdown.hidden = true;
 
   if (container) {
@@ -123,11 +139,11 @@ function attachQuickSearch(
   if (!input.id)
     input.id = `ts-qs-input-${Math.random().toString(36).slice(2, 8)}`;
   input.setAttribute("aria-autocomplete", "list");
-  input.setAttribute("aria-controls", dropdownId);
+  input.setAttribute("aria-controls", listboxId);
   input.setAttribute("aria-expanded", "false");
   input.setAttribute("autocomplete", "off");
 
-  // ── Virtual-window state ─────────────────────────────────────────────────
+  // ── Virtual-window & request state ───────────────────────────────────────
 
   let activeIndex = -1;
   let currentHits: SearchHit[] = [];
@@ -135,6 +151,12 @@ function attachQuickSearch(
   let debounceTimer: ReturnType<typeof setTimeout>;
   let lastSearchedQuery = "";
   let latestRequestId = 0;
+  let inFlightRequestId = 0;
+  let hasCompletedSearch = false;
+  let lastSearchFailed = false;
+  let calibrateRaf = 0;
+  let pointerInsideDropdown = false;
+  let suppressNextFocusOpen = false;
   const searchStatistics = createSearchStatisticsTracker(config.searchLogging);
 
   // Windowing
@@ -144,13 +166,14 @@ function attachQuickSearch(
 
   // ── Sub-elements ─────────────────────────────────────────────────────────
 
-  // .ts-qs-results holds only the currently visible slice; its height is set
-  // explicitly so the dropdown never changes size as the window slides.
+  // .ts-qs-results holds only the currently visible slice of Typesense hits.
   const resultsEl = document.createElement("div");
   resultsEl.className = "ts-qs-results";
-  dropdown.appendChild(resultsEl);
-
-  let footerEl: HTMLAnchorElement | null = null;
+  resultsEl.id = listboxId;
+  resultsEl.setAttribute("role", "listbox");
+  resultsEl.setAttribute("aria-label", "Quick search results");
+  resultsEl.setAttribute("aria-live", "polite");
+  resultsEl.hidden = true;
 
   // Custom scrollbar track (lives inside resultsEl so it only spans the list area)
   const trackEl = document.createElement("div");
@@ -162,6 +185,27 @@ function attachQuickSearch(
   thumbEl.className = "ts-qs-track__thumb";
   trackEl.appendChild(thumbEl);
   resultsEl.appendChild(trackEl);
+
+  const noResultsEl = document.createElement("div");
+  noResultsEl.className = "ts-qs-no-results";
+  noResultsEl.setAttribute("role", "status");
+  noResultsEl.setAttribute("aria-live", "polite");
+  noResultsEl.hidden = true;
+
+  const slotEl = document.createElement("div");
+  slotEl.className = "ts-qs-slot";
+  slotEl.setAttribute("data-js-qs-slot", "");
+  slotEl.hidden = true;
+
+  const footerEl = document.createElement("a");
+  footerEl.className = FOOTER_CLASS;
+  footerEl.id = `${dropdownId}-footer`;
+  footerEl.tabIndex = -1;
+  footerEl.textContent =
+    window.typesenseQuickSearchI18n?.seeAllResults ?? "See all results";
+  footerEl.hidden = true;
+
+  dropdown.append(resultsEl, noResultsEl, slotEl, footerEl);
 
   // ── Build search-page URL (mirrors form GET submission) ───────────────────
 
@@ -184,6 +228,69 @@ function attachQuickSearch(
     return url.toString();
   }
 
+  footerEl.addEventListener("mouseenter", () => setActive(currentHits.length));
+  footerEl.addEventListener("click", (e) => {
+    e.preventDefault();
+    searchStatistics.flush();
+    window.location.href = buildSearchUrl();
+  });
+
+  slotEl.addEventListener("click", (e) => {
+    const target = e.target instanceof Element ? e.target : null;
+    const link = target?.closest<HTMLAnchorElement>("a[href]");
+    if (link && slotEl.contains(link)) {
+      searchStatistics.flush();
+    }
+  });
+
+  function hasSlotContent(): boolean {
+    return (
+      !slotEl.hidden &&
+      (slotEl.childElementCount > 0 ||
+        (slotEl.textContent?.trim().length ?? 0) > 0)
+    );
+  }
+
+  function getVisibleFocusableSlotElements(): HTMLElement[] {
+    if (!hasSlotContent()) return [];
+    return Array.from(
+      slotEl.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+    ).filter(
+      (el) => el.closest("[hidden]") === null && el.getClientRects().length > 0,
+    );
+  }
+
+  function hasFocusableSlotContent(): boolean {
+    return getVisibleFocusableSlotElements().length > 0;
+  }
+
+  function syncAuxState(): void {
+    const slotVisible = hasSlotContent();
+    const hasHits = currentHits.length > 0;
+    const showNoResults =
+      hasCompletedSearch && !lastSearchFailed && !hasHits && !slotVisible;
+    const showFooter = hasHits || slotVisible;
+
+    resultsEl.hidden = !hasHits;
+    noResultsEl.hidden = !showNoResults;
+    noResultsEl.textContent = showNoResults
+      ? (window.typesenseQuickSearchI18n?.noResults ??
+          "No hits for your search term")
+      : "";
+
+    if (showFooter) {
+      footerEl.href = buildSearchUrl();
+      footerEl.hidden = false;
+      footerEl.tabIndex = hasFocusableSlotContent() ? 0 : -1;
+    } else {
+      footerEl.hidden = true;
+      footerEl.classList.remove("is-active");
+      if (activeIndex >= currentHits.length) {
+        activeIndex = -1;
+      }
+    }
+  }
+
   // ── Open / close ─────────────────────────────────────────────────────────
 
   function open(): void {
@@ -200,13 +307,15 @@ function attachQuickSearch(
     }
   }
 
-  function close(): void {
+  function close(reason: QuickSearchCloseReason = "outside"): void {
     if (!isOpen) return;
     isOpen = false;
     activeIndex = -1;
     dropdown.hidden = true;
     input.setAttribute("aria-expanded", "false");
     input.removeAttribute("aria-activedescendant");
+    footerEl.classList.remove("is-active");
+    quickSearchController.emitClose(dropdownId, reason);
   }
 
   // ── Build a single hit element ────────────────────────────────────────────
@@ -303,10 +412,44 @@ function attachQuickSearch(
   }
 
   // ── Calibrate: measure layout, compute visibleCount, lock height ──────────
-  // Called once after first paint and again on viewport resize.
+  // Called after first paint, on viewport resize, and when slotEl changes size.
+
+  function setStyleIfChanged(
+    el: HTMLElement,
+    prop: "height" | "maxHeight",
+    value: string,
+  ): void {
+    if (el.style[prop] !== value) {
+      el.style[prop] = value;
+    }
+  }
 
   function calibrate(): void {
-    if (!currentHits.length || !footerEl) return;
+    if (!isOpen) return;
+
+    syncAuxState();
+
+    const available = isOverlay
+      ? (container?.getBoundingClientRect().height ?? 0)
+      : Math.max(120, window.innerHeight - anchor.getBoundingClientRect().bottom - 8);
+    const slotVisible = hasSlotContent();
+    const footerHeight = footerEl.hidden ? 0 : footerEl.offsetHeight;
+
+    if (!currentHits.length) {
+      trackEl.hidden = true;
+      setStyleIfChanged(resultsEl, "height", "");
+      setStyleIfChanged(dropdown, "height", "");
+      if (slotVisible && available > 0) {
+        const noResultsH = noResultsEl.hidden ? 0 : noResultsEl.offsetHeight;
+        const maxSlotH = Math.max(80, available - noResultsH - footerHeight);
+        setStyleIfChanged(slotEl, "maxHeight", `${maxSlotH}px`);
+        setStyleIfChanged(dropdown, "maxHeight", `${available}px`);
+      } else {
+        setStyleIfChanged(slotEl, "maxHeight", "");
+        setStyleIfChanged(dropdown, "maxHeight", "");
+      }
+      return;
+    }
 
     // Measure one item if we don't have a reading yet.
     const firstItem = resultsEl.querySelector<HTMLElement>(`.${ITEM_CLASS}`);
@@ -315,11 +458,14 @@ function attachQuickSearch(
     }
     if (!itemHeight) return;
 
-    const footerHeight = footerEl.offsetHeight;
-    const available = isOverlay
-      ? (container?.getBoundingClientRect().height ?? 0)
-      : window.innerHeight - anchor.getBoundingClientRect().bottom - 8;
-    const spaceForItems = Math.max(itemHeight, available - footerHeight);
+    const naturalSlotH = slotVisible ? slotEl.scrollHeight : 0;
+    const minSlotBudget = slotVisible ? Math.min(naturalSlotH, 160) : 0;
+    const minItemsSpace =
+      itemHeight * Math.min(slotVisible ? 2 : 1, currentHits.length);
+    const spaceForItems = Math.max(
+      minItemsSpace,
+      available - footerHeight - minSlotBudget,
+    );
 
     const newVisible = Math.min(
       currentHits.length,
@@ -334,21 +480,76 @@ function attachQuickSearch(
 
     visibleCount = newVisible;
 
-    // Lock the dropdown to an exact pixel height so it never jumps.
     const resultsH = visibleCount * itemHeight;
-    resultsEl.style.height = `${resultsH}px`;
-    dropdown.style.height = `${resultsH + footerHeight}px`;
+    setStyleIfChanged(resultsEl, "height", `${resultsH}px`);
+    setStyleIfChanged(dropdown, "maxHeight", "");
+
+    if (slotVisible) {
+      const maxSlotH = Math.max(80, available - resultsH - footerHeight);
+      const renderedSlotH = Math.min(naturalSlotH, maxSlotH);
+      setStyleIfChanged(slotEl, "maxHeight", `${maxSlotH}px`);
+      setStyleIfChanged(
+        dropdown,
+        "height",
+        `${resultsH + renderedSlotH + footerHeight}px`,
+      );
+    } else {
+      setStyleIfChanged(slotEl, "maxHeight", "");
+      setStyleIfChanged(dropdown, "height", `${resultsH + footerHeight}px`);
+    }
 
     renderWindow();
+  }
+
+  function scheduleCalibrate(): void {
+    if (calibrateRaf) return;
+    calibrateRaf = requestAnimationFrame(() => {
+      calibrateRaf = 0;
+      calibrate();
+    });
+  }
+
+  // Observe external slot updates and accordion height changes automatically.
+  if (typeof MutationObserver !== "undefined") {
+    const slotMutationObserver = new MutationObserver(() => {
+      if (!isEnabled()) return;
+      if (isOpen) {
+        syncAuxState();
+        scheduleCalibrate();
+      } else if (
+        inFlightRequestId === 0 &&
+        input.value.trim() !== "" &&
+        hasSlotContent()
+      ) {
+        syncAuxState();
+        open();
+        scheduleCalibrate();
+      }
+    });
+    slotMutationObserver.observe(slotEl, {
+      attributes: true,
+      attributeFilter: ["hidden"],
+      childList: true,
+      subtree: true,
+    });
+  }
+
+  if (typeof ResizeObserver !== "undefined") {
+    const slotResizeObserver = new ResizeObserver(() => {
+      if (isOpen && isEnabled()) {
+        scheduleCalibrate();
+      }
+    });
+    slotResizeObserver.observe(slotEl);
   }
 
   // ── Set the active (highlighted) item ────────────────────────────────────
 
   function setActive(index: number): void {
-    const isFooter = footerEl !== null && index === currentHits.length;
+    const isFooter = !footerEl.hidden && index === currentHits.length;
     activeIndex = index;
 
-    if (!isFooter) {
+    if (!isFooter && currentHits.length > 0) {
       // Slide the window by exactly one row if needed (never jump by more).
       if (index < windowStart) {
         windowStart = index;
@@ -376,21 +577,18 @@ function attachQuickSearch(
         });
     }
 
-    if (footerEl) {
-      footerEl.classList.toggle("is-active", isFooter);
-      footerEl.setAttribute("aria-selected", String(isFooter));
-    }
+    footerEl.classList.toggle("is-active", isFooter);
 
-    // ARIA activedescendant
-    if (isFooter && footerEl) {
-      input.setAttribute("aria-activedescendant", footerEl.id);
-    } else {
+    // ARIA activedescendant (points only to options inside role="listbox")
+    if (!isFooter && index >= 0) {
       const el = document.getElementById(`${dropdownId}-item-${index}`);
       if (el) {
         input.setAttribute("aria-activedescendant", el.id);
       } else {
         input.removeAttribute("aria-activedescendant");
       }
+    } else {
+      input.removeAttribute("aria-activedescendant");
     }
 
     updateTrack();
@@ -401,85 +599,65 @@ function attachQuickSearch(
   function render(hits: SearchHit[]): void {
     windowStart = 0;
     activeIndex = -1;
-    footerEl = null;
-    dropdown.style.height = "";
+    setStyleIfChanged(dropdown, "height", "");
+    setStyleIfChanged(dropdown, "maxHeight", "");
 
-    if (!hits.length) {
-      // Clear any previous items.
-      Array.from(resultsEl.children).forEach((child) => {
-        if (!child.classList.contains("ts-qs-track")) child.remove();
-      });
-      dropdown
-        .querySelectorAll(`.${FOOTER_CLASS}`)
-        .forEach((el) => el.remove());
-      trackEl.hidden = true;
-      resultsEl.style.height = "";
-
-      const noResultsLabel =
-        window.typesenseQuickSearchI18n?.noResults ??
-        "No hits for your search term";
-      const noResultsEl = document.createElement("div");
-      noResultsEl.className = "ts-qs-no-results";
-      noResultsEl.setAttribute("aria-live", "polite");
-      noResultsEl.textContent = noResultsLabel;
-      resultsEl.insertBefore(noResultsEl, trackEl);
-
-      open();
-      return;
-    }
-
-    // ── Footer (always visible, lives outside resultsEl) ─────────────────────
-    const footerLabel =
-      window.typesenseQuickSearchI18n?.seeAllResults ?? "See all results";
-    footerEl = document.createElement("a");
-    footerEl.className = FOOTER_CLASS;
-    footerEl.id = `${dropdownId}-footer`;
-    footerEl.href = buildSearchUrl();
-    footerEl.tabIndex = -1;
-    footerEl.setAttribute("role", "option");
-    footerEl.setAttribute("aria-selected", "false");
-    footerEl.textContent = footerLabel;
-    footerEl.addEventListener("mouseenter", () =>
-      setActive(currentHits.length),
-    );
-    footerEl.addEventListener("click", (e) => {
-      e.preventDefault();
-      searchStatistics.flush();
-      window.location.href = buildSearchUrl();
-    });
-
-    // Replace any existing footer.
-    dropdown.querySelectorAll(`.${FOOTER_CLASS}`).forEach((el) => el.remove());
-    dropdown.appendChild(footerEl);
-
-    // Seed resultsEl with two items (when available) so item[0] is not
-    // :last-of-type and its border-bottom is included in the measurement.
+    // Clear any previous items while preserving the scrollbar track.
     Array.from(resultsEl.children).forEach((child) => {
       if (!child.classList.contains("ts-qs-track")) child.remove();
     });
+
+    if (!hits.length) {
+      trackEl.hidden = true;
+      setStyleIfChanged(resultsEl, "height", "");
+      syncAuxState();
+      open();
+      scheduleCalibrate();
+      return;
+    }
+
+    // Seed resultsEl with two items (when available) so item[0] is not
+    // :last-of-type and its border-bottom is included in the measurement.
     resultsEl.insertBefore(buildItem(hits[0], 0), trackEl);
     if (hits.length > 1) {
       resultsEl.insertBefore(buildItem(hits[1], 1), trackEl);
     }
 
+    syncAuxState();
     open();
 
     // Calibrate after layout is committed (needs offsetHeight).
-    requestAnimationFrame(() => calibrate());
+    scheduleCalibrate();
   }
 
   // ── Search ────────────────────────────────────────────────────────────────
 
+  function makeIsLatestRequest(requestId: number): (id?: number) => boolean {
+    return (id = requestId) =>
+      id === latestRequestId && isEnabled() && input.value.trim() !== "";
+  }
+
   async function runSearch(query: string): Promise<void> {
     if (!isEnabled()) {
-      close();
+      close("disabled");
       return;
     }
     if (!query.trim()) {
-      close();
+      close("empty");
       return;
     }
+
     const requestId = ++latestRequestId;
+    inFlightRequestId = requestId;
+    const isLatestRequest = makeIsLatestRequest(requestId);
+
+    quickSearchController.emitQuery({
+      instanceId: dropdownId,
+      query,
+      requestId,
+      isLatestRequest,
+    });
+
     try {
       const queryByWeights = getQueryByWeights(config);
       const response = await (client as NonNullable<typeof client>)
@@ -493,13 +671,52 @@ function attachQuickSearch(
           per_page: hitsPerPage,
         });
       if (requestId !== latestRequestId) return;
+
+      inFlightRequestId = 0;
+      hasCompletedSearch = true;
+      lastSearchFailed = false;
       currentHits = (response.hits as SearchHit[]) ?? [];
+      const found = response.found ?? 0;
       lastSearchedQuery = query;
-      searchStatistics.track(query, response.found ?? 0, "quick");
+
+      searchStatistics.track(query, found, "quick");
       render(currentHits);
+
+      quickSearchController.emitResults({
+        instanceId: dropdownId,
+        query,
+        requestId,
+        found,
+        hits: currentHits,
+        hasError: false,
+        isLatestRequest,
+      });
     } catch (e) {
+      if (requestId === latestRequestId) {
+        inFlightRequestId = 0;
+        hasCompletedSearch = true;
+        lastSearchFailed = true;
+        currentHits = [];
+      }
       console.error("[TypesenseQuickSearch]", e);
-      close();
+
+      if (requestId !== latestRequestId) return;
+
+      quickSearchController.emitResults({
+        instanceId: dropdownId,
+        query,
+        requestId,
+        found: 0,
+        hits: [],
+        hasError: true,
+        isLatestRequest,
+      });
+
+      if (hasSlotContent()) {
+        render([]);
+      } else {
+        close("error");
+      }
     }
   }
 
@@ -507,16 +724,28 @@ function attachQuickSearch(
 
   input.addEventListener("input", () => {
     if (!isEnabled()) {
-      close();
+      close("disabled");
       return;
     }
     // Invalidate an in-flight response as soon as the user changes the term.
     latestRequestId++;
+    inFlightRequestId = 0;
     clearTimeout(debounceTimer);
     const q = input.value;
     if (!q.trim()) {
+      const hadState =
+        isOpen || lastSearchedQuery !== "" || slotEl.childElementCount > 0 || !slotEl.hidden;
       lastSearchedQuery = "";
-      close();
+      currentHits = [];
+      hasCompletedSearch = false;
+      lastSearchFailed = false;
+      slotEl.hidden = true;
+      slotEl.replaceChildren();
+      if (isOpen) {
+        close("empty");
+      } else if (hadState) {
+        quickSearchController.emitClose(dropdownId, "empty");
+      }
       return;
     }
     if (q === lastSearchedQuery) return;
@@ -527,10 +756,21 @@ function attachQuickSearch(
   // ── Re-open on focus with cached results ─────────────────────────────────
 
   input.addEventListener("focus", () => {
+    if (suppressNextFocusOpen) {
+      suppressNextFocusOpen = false;
+      return;
+    }
     if (!isEnabled()) return;
-    if (!isOpen && currentHits.length > 0) {
+    if (
+      !isOpen &&
+      input.value.trim() !== "" &&
+      (currentHits.length > 0 ||
+        hasSlotContent() ||
+        (hasCompletedSearch && !lastSearchFailed))
+    ) {
+      syncAuxState();
       open();
-      requestAnimationFrame(() => calibrate());
+      scheduleCalibrate();
     }
   });
 
@@ -538,7 +778,18 @@ function attachQuickSearch(
 
   input.addEventListener("keydown", (e) => {
     if (!isOpen || !isEnabled()) return;
-    const count = currentHits.length + (footerEl ? 1 : 0);
+
+    if (e.key === "Escape") {
+      if (!isOverlay) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      close("escape");
+      input.focus();
+      return;
+    }
+
+    const count = currentHits.length + (!footerEl.hidden ? 1 : 0);
     if (!count) return;
 
     switch (e.key) {
@@ -553,30 +804,66 @@ function attachQuickSearch(
         break;
 
       case "Enter":
-        if (footerEl && activeIndex === currentHits.length) {
+        if (!footerEl.hidden && activeIndex === currentHits.length) {
           e.preventDefault();
+          searchStatistics.flush();
           window.location.href = buildSearchUrl();
         } else if (activeIndex >= 0 && currentHits[activeIndex]) {
           e.preventDefault();
+          searchStatistics.flush();
           window.location.href = String(
             currentHits[activeIndex].document.url ?? "#",
           );
         }
         break;
-
-      case "Escape":
-        close();
-        input.focus();
-        break;
     }
   });
 
-  // ── Tab lock (document-level capture) ────────────────────────────────────
+  dropdown.addEventListener("keydown", (e) => {
+    if (!isOpen || !isEnabled() || e.key !== "Escape") return;
+    if (!isOverlay) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    close("escape");
+    suppressNextFocusOpen = true;
+    input.focus();
+    queueMicrotask(() => {
+      suppressNextFocusOpen = false;
+    });
+  });
+
+  // ── Tab handling (cycles input → slot controls → footer when slot active) ─
 
   function tabLock(e: KeyboardEvent): void {
     if (!isOpen || !isEnabled() || e.key !== "Tab") return;
+
+    const slotFocusables = getVisibleFocusableSlotElements();
+    if (slotFocusables.length > 0) {
+      e.preventDefault();
+      const focusChain: HTMLElement[] = [
+        input,
+        ...slotFocusables,
+        ...(!footerEl.hidden ? [footerEl] : []),
+      ];
+      const currentIdx = focusChain.indexOf(
+        document.activeElement as HTMLElement,
+      );
+      const nextIdx = e.shiftKey
+        ? currentIdx <= 0
+          ? focusChain.length - 1
+          : currentIdx - 1
+        : (currentIdx + 1) % focusChain.length;
+      const nextEl = focusChain[nextIdx];
+      if (nextEl !== input && activeIndex !== -1) {
+        setActive(-1);
+      }
+      nextEl.focus();
+      return;
+    }
+
     e.preventDefault();
-    const count = currentHits.length + (footerEl ? 1 : 0);
+    const count = currentHits.length + (!footerEl.hidden ? 1 : 0);
     if (!count) return;
     const next = e.shiftKey
       ? (activeIndex - 1 + count) % count
@@ -589,31 +876,50 @@ function attachQuickSearch(
 
   // ── Close on outside click ────────────────────────────────────────────────
 
+  dropdown.addEventListener("pointerdown", () => {
+    pointerInsideDropdown = true;
+    setTimeout(() => {
+      pointerInsideDropdown = false;
+    }, 250);
+  });
+
   document.addEventListener("click", (e) => {
     if (!isOpen) return;
-    const target = e.target as Node;
-    if (!anchor.contains(target) && !dropdown.contains(target)) {
-      close();
+    const path = typeof e.composedPath === "function" ? e.composedPath() : [];
+    if (path.includes(anchor) || path.includes(dropdown)) return;
+
+    const target = e.target as Node | null;
+    if (target && (anchor.contains(target) || dropdown.contains(target))) {
+      return;
     }
+    close("outside");
   });
 
   // ── Close when focus leaves both anchor and dropdown ─────────────────────
 
-  input.addEventListener("blur", (e) => {
-    const to = (e as FocusEvent).relatedTarget as Node | null;
-    if (!to || (!dropdown.contains(to) && !anchor.contains(to))) {
-      setTimeout(() => {
-        if (!dropdown.contains(document.activeElement)) close();
-      }, 150);
+  function handleFocusExit(e: FocusEvent): void {
+    const to = e.relatedTarget as Node | null;
+    if (to && (dropdown.contains(to) || anchor.contains(to))) {
+      return;
     }
-  });
+    setTimeout(() => {
+      if (!isOpen || pointerInsideDropdown) return;
+      const active = document.activeElement;
+      if (!active || (!dropdown.contains(active) && !anchor.contains(active))) {
+        close("blur");
+      }
+    }, 150);
+  }
+
+  input.addEventListener("blur", handleFocusExit);
+  dropdown.addEventListener("focusout", handleFocusExit);
 
   // ── Reposition + recalibrate on scroll / resize ───────────────────────────
 
   const reposition = () => {
     if (!isOpen) return;
     if (!isEnabled()) {
-      close();
+      close("disabled");
       return;
     }
     if (isOverlay) {
@@ -629,7 +935,16 @@ function attachQuickSearch(
   window.addEventListener("scroll", reposition, { passive: true });
   window.addEventListener("resize", reposition, { passive: true });
   responsiveQuery?.addEventListener("change", () => {
-    if (!isEnabled()) close();
+    if (!isEnabled()) close("disabled");
+  });
+
+  quickSearchController.registerInstance({
+    instanceId: dropdownId,
+    selector,
+    mode,
+    inputEl: input,
+    dropdownEl: dropdown,
+    slotEl,
   });
 }
 
@@ -642,6 +957,7 @@ function attachMobileOverlayQuickSearch(
   config: TypesenseSearchConfig,
   hitsPerPage: number,
   input: HTMLInputElement,
+  selector: string,
 ): void {
   const mediaQuery = window.matchMedia(MOBILE_OVERLAY_QUERY);
   const dialog = document.createElement("dialog");
@@ -779,8 +1095,11 @@ function attachMobileOverlayQuickSearch(
   document.body.appendChild(dialog);
 
   attachQuickSearch(client, config, hitsPerPage, overlayInput, overlayInput, {
+    selector,
     container: resultsContainer,
     searchUrlInput: input,
+    isEnabled: () => mediaQuery.matches,
+    responsiveQuery: mediaQuery,
   });
 
   let suppressOpenerFocus = false;
@@ -909,13 +1228,23 @@ function init(): void {
     if (mobileOverlay) {
       const mobileQuery = window.matchMedia(MOBILE_OVERLAY_QUERY);
       attachQuickSearch(client, config, hitsPerPage, anchor, input, {
+        selector,
         sibling,
         isEnabled: () => !mobileQuery.matches,
         responsiveQuery: mobileQuery,
       });
-      attachMobileOverlayQuickSearch(client, config, hitsPerPage, input);
+      attachMobileOverlayQuickSearch(
+        client,
+        config,
+        hitsPerPage,
+        input,
+        selector,
+      );
     } else {
-      attachQuickSearch(client, config, hitsPerPage, anchor, input, { sibling });
+      attachQuickSearch(client, config, hitsPerPage, anchor, input, {
+        selector,
+        sibling,
+      });
     }
   }
 }

@@ -1246,6 +1246,39 @@ const unsubscribe = window.typesenseSearch?.on('results', ({ query, found, isEmp
 
 Additional helpers on `window.typesenseSearch`: `getState()`, `getLastResults()`, `getElements()`, and `setQuery(query)`.
 
+### 8.7 Extending quick search (per-instance slot and JavaScript events)
+
+When quick search is active (`wp_script_is('typesense-quick-search', 'enqueued')`), each bound quick-search popup renders a hidden extension container (`<div class="ts-qs-slot" data-js-qs-slot hidden></div>`) directly below the Typesense hit list and above the "See all results" footer, and exposes `window.typesenseQuickSearch`:
+
+| Event                            | Fired when                                                                          | Key `event.detail` properties                                                                                           |
+| -------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `typesense-quick-search:ready`   | A quick-search instance has initialized                                             | `instanceId`, `selector`, `mode` (`'dropdown' \| 'sibling' \| 'overlay'`), `inputEl`, `dropdownEl`, `slotEl`            |
+| `typesense-quick-search:query`   | A debounced non-empty search starts in the active instance                          | `query`, `requestId`, `isLatestRequest`, `instanceId`, `selector`, `mode`, `inputEl`, `dropdownEl`, `slotEl`            |
+| `typesense-quick-search:results` | A non-stale Typesense quick-search finishes or errors                               | `query`, `requestId`, `found`, `hits`, `hasError`, `isLatestRequest`, `instanceId`, `selector`, `mode`, `...`, `slotEl` |
+| `typesense-quick-search:close`   | The input is cleared or the dropdown/overlay closes                                 | `reason` (`'empty' \| 'escape' \| 'outside' \| 'blur' \| 'disabled' \| 'error'`), `instanceId`, `...`, `slotEl`         |
+
+Dropdown height is recalibrated automatically when `slotEl` is shown, hidden, or resized (such as when expanding an accordion), and keyboard `Tab` navigation enters interactive elements inside `slotEl` automatically when visible:
+
+```js
+window.typesenseQuickSearch?.on('query', ({ query, isLatestRequest, slotEl }) => {
+    slotEl.hidden = true;
+
+    fetchExternalItems(query).then((items) => {
+        if (!isLatestRequest()) return;
+
+        renderItemsInto(slotEl, items);
+        slotEl.hidden = items.length === 0;
+    });
+});
+
+window.typesenseQuickSearch?.on('close', ({ reason, slotEl }) => {
+    if (reason === 'empty' || reason === 'disabled') {
+        slotEl.replaceChildren();
+        slotEl.hidden = true;
+    }
+});
+```
+
 ---
 
 ## 9. WordPress hooks and filters reference

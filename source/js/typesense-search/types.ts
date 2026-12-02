@@ -65,6 +65,7 @@ declare global {
     typesenseQuickSearchI18n?: TypesenseQuickSearchI18n;
     typesenseSearchStatisticsConsent?: boolean;
     typesenseSearch?: TypesenseSearchPublicApi;
+    typesenseQuickSearch?: TypesenseQuickSearchPublicApi;
   }
 }
 
@@ -141,6 +142,66 @@ export interface TypesenseSearchPublicApi {
   on: <K extends keyof TypesenseSearchEventMap>(
     event: K,
     handler: (detail: TypesenseSearchEventMap[K]) => void,
+    options?: { immediate?: boolean },
+  ) => () => void;
+}
+
+// ---------------------------------------------------------------------------
+// Quick-search extensibility types
+// ---------------------------------------------------------------------------
+
+export type QuickSearchMode = "dropdown" | "sibling" | "overlay";
+
+export type QuickSearchCloseReason =
+  | "empty"
+  | "escape"
+  | "outside"
+  | "blur"
+  | "disabled"
+  | "error";
+
+export interface QuickSearchInstanceElements {
+  instanceId: string;
+  selector: string;
+  mode: QuickSearchMode;
+  inputEl: HTMLInputElement;
+  dropdownEl: HTMLElement;
+  slotEl: HTMLDivElement;
+}
+
+export interface QuickSearchReadyDetail extends QuickSearchInstanceElements {}
+
+export interface QuickSearchQueryDetail extends QuickSearchInstanceElements {
+  query: string;
+  requestId: number;
+  isLatestRequest: (id?: number) => boolean;
+}
+
+export interface QuickSearchResultsDetail extends QuickSearchInstanceElements {
+  query: string;
+  requestId: number;
+  found: number;
+  hits: SearchHit[];
+  hasError: boolean;
+  isLatestRequest: (id?: number) => boolean;
+}
+
+export interface QuickSearchCloseDetail extends QuickSearchInstanceElements {
+  reason: QuickSearchCloseReason;
+}
+
+export interface TypesenseQuickSearchEventMap {
+  ready: QuickSearchReadyDetail;
+  query: QuickSearchQueryDetail;
+  results: QuickSearchResultsDetail;
+  close: QuickSearchCloseDetail;
+}
+
+export interface TypesenseQuickSearchPublicApi {
+  getInstances: () => QuickSearchInstanceElements[];
+  on: <K extends keyof TypesenseQuickSearchEventMap>(
+    event: K,
+    handler: (detail: TypesenseQuickSearchEventMap[K]) => void,
     options?: { immediate?: boolean },
   ) => () => void;
 }
