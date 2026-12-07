@@ -44,5 +44,5 @@
             "php-http/discovery": false
         }
     },
-    "version": "1.12.0-rc.1"
+    "version": "1.12.0"
 }
