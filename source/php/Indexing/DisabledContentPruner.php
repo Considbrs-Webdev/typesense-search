@@ -5,6 +5,7 @@ namespace TypesenseSearch\Indexing;
 use TypesenseSearch\Admin\Settings\OptionKeys;
 use TypesenseSearch\ExternalPages\IndexingStrategy as ExternalPagesIndexingStrategy;
 use TypesenseSearch\ExternalPages\Repository as ExternalPagesRepository;
+use TypesenseSearch\Integrations\OpenEPlatform\IndexingStrategy as OpenEPlatformIndexingStrategy;
 use TypesenseSearch\Logger\LoggerInterface;
 use TypesenseSearch\Services\SettingsRepository;
 use TypesenseSearch\Services\TypesenseClientService;
@@ -47,6 +48,23 @@ class DisabledContentPruner
             10,
             2
         );
+
+        add_action(
+            'update_option_' . OptionKeys::OPTION_OPEN_EPLATFORM_ENABLED,
+            [$this, 'onOpenEPlatformUpdated'],
+            10,
+            2
+        );
+    }
+
+    /**
+     * Delete indexed Open ePlatform e-services when the integration is disabled.
+     */
+    public function onOpenEPlatformUpdated(mixed $oldValue, mixed $newValue): void
+    {
+        if ((bool) $oldValue && !(bool) $newValue) {
+            $this->deleteByFilter('type:=' . OpenEPlatformIndexingStrategy::TYPE);
+        }
     }
 
     /**

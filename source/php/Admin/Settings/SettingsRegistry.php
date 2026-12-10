@@ -183,4 +183,22 @@ class SettingsRegistry
             'default'           => 5,
         ]);
     }
+
+    /**
+     * Register the settings owned by the Integrations page.
+     */
+    public function registerIntegrationSettings(): void
+    {
+        register_setting(OptionKeys::OPTION_GROUP_INTEGRATIONS, OptionKeys::OPTION_OPEN_EPLATFORM_ENABLED, [
+            'type'              => 'integer',
+            'sanitize_callback' => static fn (mixed $value): int => absint($value) ? 1 : 0,
+            'default'           => 0,
+        ]);
+
+        register_setting(OptionKeys::OPTION_GROUP_INTEGRATIONS, OptionKeys::OPTION_OPEN_EPLATFORM_URL, [
+            'type'              => 'string',
+            'sanitize_callback' => [$this, 'sanitizeHttpUrl'],
+            'default'           => '',
+        ]);
+    }
 }

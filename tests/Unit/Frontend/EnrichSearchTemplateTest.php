@@ -110,6 +110,7 @@ class EnrichSearchTemplateTest extends TestCase
         Functions\when('esc_html_e')->alias(static function (string $text): void {
             echo $text;
         });
+        Functions\when('esc_html_x')->returnArg(1);
         Functions\when('esc_attr')->returnArg(1);
         Functions\when('esc_url')->returnArg(1);
         Functions\when('locate_template')->justReturn('');

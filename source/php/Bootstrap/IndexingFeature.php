@@ -12,6 +12,7 @@ use TypesenseSearch\Indexing\IndexingHooks;
 use TypesenseSearch\Indexing\IndexingRegistry;
 use TypesenseSearch\Indexing\Strategies\PdfIndexingStrategy;
 use TypesenseSearch\Indexing\Strategies\PostIndexingStrategy;
+use TypesenseSearch\Integrations\OpenEPlatform\IndexingStrategy as OpenEPlatformIndexingStrategy;
 use TypesenseSearch\Logger\LoggerInterface;
 use TypesenseSearch\Services\SettingsRepository;
 use TypesenseSearch\Services\TypesenseClientService;
@@ -65,6 +66,14 @@ class IndexingFeature
                 $this->settings,
                 $this->logger,
                 new ExternalPagesRepository()
+            ));
+        }
+
+        if ($this->settings->isOpenEPlatformEnabled() && $this->settings->getOpenEPlatformUrl() !== '') {
+            $this->registry->registerExternal(new OpenEPlatformIndexingStrategy(
+                $this->clientService,
+                $this->settings,
+                $this->logger
             ));
         }
 

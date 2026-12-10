@@ -28,6 +28,7 @@ class AdminFeature
         new Admin\PinnedResultsPage($this->settings, $capabilities);
         new Admin\SynonymsPage($this->settings, $capabilities);
         new Admin\ExternalPagesPage($this->settings);
+        new Admin\IntegrationsPage($this->settings);
         (new Admin\ReindexNotice())->register();
     }
 }

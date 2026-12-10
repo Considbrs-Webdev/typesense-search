@@ -87,7 +87,7 @@ class EnrichSearchTemplate
 		$data['homeUrl'] = $data['homeUrl'] ?? home_url('/');
 
 		// Built-in template keys (match data-js-search-hit-template-{key} convention)
-		$templates = ['default', 'noimage', 'jobposting'];
+		$templates = ['default', 'noimage', 'jobposting', 'eservice'];
 
 		/**
 		 * Filters the list of hit template keys.
@@ -101,6 +101,7 @@ class EnrichSearchTemplate
 			'default'       => 'templates.hits.hit-default',
 			'noimage'       => 'templates.hits.hit-noimage',
 			'jobposting'    => 'templates.hits.hit-jobposting',
+			'eservice'      => 'templates.hits.hit-eservice',
 		];
 		$data['hitTemplateViews'] = [];
 		foreach ($data['hitTemplates'] as $key) {

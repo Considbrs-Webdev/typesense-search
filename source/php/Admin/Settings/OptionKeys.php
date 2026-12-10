@@ -15,6 +15,7 @@ class OptionKeys
     public const OPTION_GROUP_CONTENT           = 'typesense_search_content';
     public const OPTION_GROUP_ADVANCED_SETTINGS = 'typesense_search_advanced_settings';
     public const OPTION_GROUP_QUICK_SEARCH      = 'typesense_search_quick_search';
+    public const OPTION_GROUP_INTEGRATIONS      = 'typesense_search_integrations';
 
     public const OPTION_REMOTE       = 'typesense_search_remote';
     public const OPTION_INDEX_NAME   = 'typesense_search_index_name';
@@ -46,5 +47,8 @@ class OptionKeys
     public const OPTION_QUICK_SEARCH_ENABLED       = 'typesense_quick_search_enabled';
     public const OPTION_QUICK_SEARCH_SELECTORS     = 'typesense_quick_search_selectors';
     public const OPTION_QUICK_SEARCH_HITS_PER_PAGE = 'typesense_quick_search_hits_per_page';
+    public const OPTION_OPEN_EPLATFORM_ENABLED     = 'typesense_search_open_eplatform_enabled';
+    public const OPTION_OPEN_EPLATFORM_URL         = 'typesense_search_open_eplatform_url';
+    public const OPTION_OPEN_EPLATFORM_LAST_SYNC   = 'typesense_search_open_eplatform_last_sync';
     public const OPTION_INDEX_PDF                  = 'typesense_search_index_pdf';
 }

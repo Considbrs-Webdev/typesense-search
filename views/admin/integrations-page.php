@@ -1,0 +1,129 @@
+<?php
+
+/**
+ * Integrations page view.
+ *
+ * @var array<string,string> $tabs
+ * @var string               $activeTab
+ * @var string               $pageUrl
+ * @var bool                 $oepEnabled
+ * @var string               $oepUrl
+ * @var mixed                $oepLastSync  Array {time, ok, message, indexed} or empty.
+ */
+
+use TypesenseSearch\Admin\Settings\OptionKeys;
+?>
+
+<div class="wrap ts-settings">
+
+    <h1 class="ts-settings__title">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ts-settings__icon"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <?php esc_html_e('Integrations', 'typesense-search'); ?>
+    </h1>
+
+    <p class="ts-settings__subtitle">
+        <?php esc_html_e('Index content from external systems into your search.', 'typesense-search'); ?>
+    </p>
+
+    <?php settings_errors(); ?>
+
+    <nav class="nav-tab-wrapper ts-settings__tabs" aria-label="<?php esc_attr_e('Integrations', 'typesense-search'); ?>">
+        <?php foreach ($tabs as $slug => $label) : ?>
+            <a href="<?php echo esc_url($pageUrl . '&tab=' . $slug); ?>"
+               class="nav-tab <?php echo $activeTab === $slug ? 'nav-tab-active' : ''; ?>">
+                <?php echo esc_html($label); ?>
+            </a>
+        <?php endforeach; ?>
+    </nav>
+
+    <?php if ($activeTab === 'open-eplatform') : ?>
+    <div class="ts-settings__panel" id="ts-tab-open-eplatform">
+        <form method="post" action="options.php">
+            <?php settings_fields(OptionKeys::OPTION_GROUP_INTEGRATIONS); ?>
+
+            <div class="ts-settings__card">
+                <div class="ts-settings__card-header">
+                    <h2><?php esc_html_e('Open ePlatform', 'typesense-search'); ?></h2>
+                    <p><?php esc_html_e('Open ePlatform is an open source e-service platform used by many Swedish municipalities to publish forms and digital services. This integration fetches your published e-services from its API and makes them searchable alongside your other content. The list is synced with WP-CLI, see below.', 'typesense-search'); ?></p>
+                </div>
+
+                <div class="ts-settings__fields">
+
+                    <div class="ts-field">
+                        <div class="ts-field__label">
+                            <?php esc_html_e('Enable integration', 'typesense-search'); ?>
+                        </div>
+                        <div class="ts-field__body">
+                            <input type="hidden" name="<?php echo esc_attr(OptionKeys::OPTION_OPEN_EPLATFORM_ENABLED); ?>" value="0" />
+                            <label for="ts-oep-enabled" class="ts-toggle">
+                                <input type="checkbox" id="ts-oep-enabled"
+                                       name="<?php echo esc_attr(OptionKeys::OPTION_OPEN_EPLATFORM_ENABLED); ?>"
+                                       value="1" <?php checked($oepEnabled); ?> class="ts-toggle__input" />
+                                <span class="ts-toggle__track" aria-hidden="true"><span class="ts-toggle__thumb"></span></span>
+                                <span class="ts-toggle__status">
+                                    <span class="ts-toggle__status-on"><?php esc_html_e('On', 'typesense-search'); ?></span>
+                                    <span class="ts-toggle__status-off"><?php esc_html_e('Off', 'typesense-search'); ?></span>
+                                </span>
+                            </label>
+                            <p class="ts-field__description">
+                                <?php esc_html_e('The integration does nothing until it is enabled and an API URL is set. Turning it off removes the e-services from the search index.', 'typesense-search'); ?>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="ts-field">
+                        <div class="ts-field__label">
+                            <label for="ts-oep-url"><?php esc_html_e('API URL', 'typesense-search'); ?></label>
+                        </div>
+                        <div class="ts-field__body">
+                            <input type="url" id="ts-oep-url"
+                                   name="<?php echo esc_attr(OptionKeys::OPTION_OPEN_EPLATFORM_URL); ?>"
+                                   value="<?php echo esc_attr($oepUrl); ?>"
+                                   placeholder="https://eservices.example.com/api/v1/getflows/json"
+                                   class="large-text" spellcheck="false" />
+                            <p class="ts-field__description">
+                                <?php esc_html_e('Required. Paste the full link to your Open ePlatform "getflows" endpoint, for example https://eservices.example.com/api/v1/getflows/json. Open the link in a browser to check that it returns a list of flows.', 'typesense-search'); ?>
+                            </p>
+                        </div>
+                    </div>
+
+                    <?php if ($oepEnabled && $oepUrl !== '') : ?>
+                    <div class="ts-field">
+                        <div class="ts-field__label"><?php esc_html_e('Sync status', 'typesense-search'); ?></div>
+                        <div class="ts-field__body">
+                            <?php if (is_array($oepLastSync) && !empty($oepLastSync['time'])) : ?>
+                                <p>
+                                    <?php
+                                    echo esc_html(sprintf(
+                                        /* translators: 1: date and time, 2: number of e-services */
+                                        __('Last sync %1$s — %2$d e-services indexed.', 'typesense-search'),
+                                        wp_date(get_option('date_format') . ' ' . get_option('time_format'), (int) $oepLastSync['time']),
+                                        (int) ($oepLastSync['indexed'] ?? 0)
+                                    ));
+                                    ?>
+                                </p>
+                                <?php if (empty($oepLastSync['ok'])) : ?>
+                                    <p class="ts-field__description" style="color:#b32d2e">
+                                        <?php echo esc_html((string) ($oepLastSync['message'] ?? '')); ?>
+                                    </p>
+                                <?php endif; ?>
+                            <?php else : ?>
+                                <p class="ts-field__description"><?php esc_html_e('Not synced yet. Run the WP-CLI command below to index the e-services.', 'typesense-search'); ?></p>
+                            <?php endif; ?>
+                            <p class="ts-field__description">
+                                <?php esc_html_e('Sync with WP-CLI:', 'typesense-search'); ?>
+                                <code>wp typesense sync-external open-eplatform</code>
+                            </p>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+
+                </div>
+            </div>
+
+            <?php submit_button(__('Save settings', 'typesense-search'), 'primary ts-settings__submit'); ?>
+        </form>
+    </div>
+    <?php endif; ?>
+
+</div>

@@ -3,6 +3,7 @@
 namespace TypesenseSearch\Frontend;
 
 use TypesenseSearch\Helper\CacheBust;
+use TypesenseSearch\Integrations\OpenEPlatform\IndexingStrategy as OpenEPlatformIndexingStrategy;
 use TypesenseSearch\Services\SettingsRepository;
 
 /**
@@ -138,7 +139,9 @@ class TypesenseConfig
 		 *
 		 * @param array<string, string> $mapping Map of post_type => template_key.
 		 */
-		$templateMapping = (array) apply_filters('Municipio/TypesenseSearch/postTypeToTemplate', []);
+		$templateMapping = (array) apply_filters('Municipio/TypesenseSearch/postTypeToTemplate', [
+			OpenEPlatformIndexingStrategy::TYPE => 'eservice',
+		]);
 		$config['templateMapping'] = array_map('sanitize_text_field', $templateMapping);
 
 		/**
@@ -146,7 +149,11 @@ class TypesenseConfig
 		 *
 		 * @param array<string, string> $mappings Map of placeholder_key => field_path (e.g. SEARCH_HIT_DATE_OVERLAY => date_overlay).
 		 */
-		$placeholderMappings = (array) apply_filters('Municipio/TypesenseSearch/placeholderMappings', []);
+		$placeholderMappings = (array) apply_filters('Municipio/TypesenseSearch/placeholderMappings', [
+			'SEARCH_HIT_ESERVICE_CATEGORY' => 'tags.0',
+			'SEARCH_HIT_ESERVICE_AUTH'     => 'authentication_label',
+			'SEARCH_HIT_ESERVICE_SIGNING'  => 'signing_label',
+		]);
 		$config['placeholderMappings'] = array_map('sanitize_text_field', $placeholderMappings);
 
 		if ($isSearch) {

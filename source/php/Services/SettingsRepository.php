@@ -162,6 +162,16 @@ class SettingsRepository
         return (bool) get_option(Settings::OPTION_EXTERNAL_PAGES_ENABLED, 0);
     }
 
+    public function isOpenEPlatformEnabled(): bool
+    {
+        return (bool) get_option(Settings::OPTION_OPEN_EPLATFORM_ENABLED, 0);
+    }
+
+    public function getOpenEPlatformUrl(): string
+    {
+        return trim((string) get_option(Settings::OPTION_OPEN_EPLATFORM_URL, ''));
+    }
+
     public function isStemmingEnabled(): bool
     {
         return (bool) get_option(Settings::OPTION_STEMMING_ENABLED, 0);

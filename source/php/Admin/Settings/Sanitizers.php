@@ -123,6 +123,16 @@ trait Sanitizers
         return absint($value) ? 1 : 0;
     }
 
+    /**
+     * Accept only http(s) URLs; anything else is stored as an empty string.
+     */
+    public function sanitizeHttpUrl(mixed $value): string
+    {
+        $url = esc_url_raw(trim((string) $value), ['http', 'https']);
+
+        return $url;
+    }
+
     public function sanitizeStemmingEnabled(mixed $value): int
     {
         if (!(new ServerCapabilities(new AdminApi(new SettingsRepository())))->supportsStemming()) {
