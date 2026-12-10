@@ -4,10 +4,12 @@ import { init as initStatistics }        from './admin-settings/statistics';
 import { init as initStatus }            from './admin-settings/status';
 import { init as initFacets }            from './admin-settings/facets';
 import { init as initQuickSearch }       from './admin-settings/quick-search-settings';
+import { init as initIntegrations }      from './admin-settings/integrations';
 
 document.addEventListener('DOMContentLoaded', () => {
     if (typeof (window as Record<string, unknown>).tsSettings === 'undefined') {
         initToggles();
+        initIntegrations();
         return;
     }
 
@@ -17,4 +19,5 @@ document.addEventListener('DOMContentLoaded', () => {
     initStatus();
     initFacets();
     initQuickSearch();
+    initIntegrations();
 });

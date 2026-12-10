@@ -57,11 +57,18 @@ class IntegrationsPage
             return;
         }
 
-        // The page reuses the settings page's card/toggle/tab styles.
+        // The page reuses the settings page's card/toggle/tab styles and script.
         $cssFile = CacheBust::name('css/admin-settings.css') ?: 'css/admin-settings.css';
 
         if (file_exists(TYPESENSESEARCH_PATH . 'assets/dist/' . $cssFile)) {
             wp_enqueue_style('typesense-search-admin', TYPESENSESEARCH_URL . '/assets/dist/' . $cssFile, [], null);
+        }
+
+        // Same bundle as the settings page; it is registered as a module by Admin\Settings.
+        $jsFile = CacheBust::name('js/admin-settings.js') ?: 'js/admin-settings.js';
+
+        if (file_exists(TYPESENSESEARCH_PATH . 'assets/dist/' . $jsFile)) {
+            wp_enqueue_script('typesense-search-admin', TYPESENSESEARCH_URL . '/assets/dist/' . $jsFile, [], null, true);
         }
     }
 

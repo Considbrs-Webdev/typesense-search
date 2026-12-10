@@ -61,7 +61,8 @@ use TypesenseSearch\Admin\Settings\OptionKeys;
                             <label for="ts-oep-enabled" class="ts-toggle">
                                 <input type="checkbox" id="ts-oep-enabled"
                                        name="<?php echo esc_attr(OptionKeys::OPTION_OPEN_EPLATFORM_ENABLED); ?>"
-                                       value="1" <?php checked($oepEnabled); ?> class="ts-toggle__input" />
+                                       value="1" <?php checked($oepEnabled); ?> class="ts-toggle__input"
+                                       data-js-integration-toggle="open-eplatform" />
                                 <span class="ts-toggle__track" aria-hidden="true"><span class="ts-toggle__thumb"></span></span>
                                 <span class="ts-toggle__status">
                                     <span class="ts-toggle__status-on"><?php esc_html_e('On', 'typesense-search'); ?></span>
@@ -74,7 +75,7 @@ use TypesenseSearch\Admin\Settings\OptionKeys;
                         </div>
                     </div>
 
-                    <div class="ts-field">
+                    <div class="ts-field" data-js-integration-dependent="open-eplatform" <?php echo $oepEnabled ? '' : 'hidden'; ?>>
                         <div class="ts-field__label">
                             <label for="ts-oep-url"><?php esc_html_e('API URL', 'typesense-search'); ?></label>
                         </div>
@@ -90,7 +91,7 @@ use TypesenseSearch\Admin\Settings\OptionKeys;
                         </div>
                     </div>
 
-                    <div class="ts-field">
+                    <div class="ts-field" data-js-integration-dependent="open-eplatform" <?php echo $oepEnabled ? '' : 'hidden'; ?>>
                         <div class="ts-field__label"><?php esc_html_e('Show full short description', 'typesense-search'); ?></div>
                         <div class="ts-field__body">
                             <input type="hidden" name="<?php echo esc_attr(OptionKeys::OPTION_OPEN_EPLATFORM_FULL_DESCRIPTION); ?>" value="0" />
@@ -108,7 +109,7 @@ use TypesenseSearch\Admin\Settings\OptionKeys;
                         </div>
                     </div>
 
-                    <div class="ts-field">
+                    <div class="ts-field" data-js-integration-dependent="open-eplatform" <?php echo $oepEnabled ? '' : 'hidden'; ?>>
                         <div class="ts-field__label"><?php esc_html_e('Show department', 'typesense-search'); ?></div>
                         <div class="ts-field__body">
                             <input type="hidden" name="<?php echo esc_attr(OptionKeys::OPTION_OPEN_EPLATFORM_SHOW_SECTION); ?>" value="0" />
@@ -126,7 +127,7 @@ use TypesenseSearch\Admin\Settings\OptionKeys;
                         </div>
                     </div>
 
-                    <div class="ts-field">
+                    <div class="ts-field" data-js-integration-dependent="open-eplatform" <?php echo $oepEnabled ? '' : 'hidden'; ?>>
                         <div class="ts-field__label"><?php esc_html_e('Show requirements', 'typesense-search'); ?></div>
                         <div class="ts-field__body">
                             <input type="hidden" name="<?php echo esc_attr(OptionKeys::OPTION_OPEN_EPLATFORM_SHOW_REQUIREMENTS); ?>" value="0" />
@@ -144,8 +145,8 @@ use TypesenseSearch\Admin\Settings\OptionKeys;
                         </div>
                     </div>
 
-                    <?php if ($oepEnabled && $oepUrl !== '') : ?>
-                    <div class="ts-field">
+                    <?php if ($oepUrl !== '') : ?>
+                    <div class="ts-field" data-js-integration-dependent="open-eplatform" <?php echo $oepEnabled ? '' : 'hidden'; ?>>
                         <div class="ts-field__label"><?php esc_html_e('Sync status', 'typesense-search'); ?></div>
                         <div class="ts-field__body">
                             <?php if (is_array($oepLastSync) && !empty($oepLastSync['time'])) : ?>
