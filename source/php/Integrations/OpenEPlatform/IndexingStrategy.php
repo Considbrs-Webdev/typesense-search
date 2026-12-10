@@ -104,45 +104,15 @@ class IndexingStrategy extends AbstractExternalIndexingStrategy
      */
     private function fetchFlows(?string &$error): ?array
     {
-        $url = $this->getSettings()->getOpenEPlatformUrl();
+        $result = (new FlowsFetcher())->fetch($this->getSettings()->getOpenEPlatformUrl());
 
-        if ($url === '') {
-            $error = __('No Open ePlatform API URL is configured.', 'typesense-search');
-            return null;
-        }
-
-        $response = wp_remote_get($url, ['timeout' => 30]);
-
-        if (is_wp_error($response)) {
-            $error = $response->get_error_message();
-            $this->logger->error(sprintf('[TypesenseSearch][%s] API request failed: %s', self::IDENTIFIER, $error));
-            return null;
-        }
-
-        $status = (int) wp_remote_retrieve_response_code($response);
-        if ($status !== 200) {
-            /* translators: %d: HTTP status code */
-            $error = sprintf(__('The API responded with HTTP %d.', 'typesense-search'), $status);
+        if (!$result['ok']) {
+            $error = $result['error'];
             $this->logger->error(sprintf('[TypesenseSearch][%s] %s', self::IDENTIFIER, $error));
             return null;
         }
 
-        $body = (string) wp_remote_retrieve_body($response);
-
-        // Open ePlatform serves ISO-8859-1 (Windows-1252 in practice).
-        if (!mb_check_encoding($body, 'UTF-8')) {
-            $body = mb_convert_encoding($body, 'UTF-8', 'Windows-1252');
-        }
-
-        $data = json_decode($body, true);
-
-        if (!is_array($data) || !isset($data['Flows']) || !is_array($data['Flows'])) {
-            $error = __('The API returned an unexpected response (no "Flows" list found).', 'typesense-search');
-            $this->logger->warning(sprintf('[TypesenseSearch][%s] %s', self::IDENTIFIER, $error));
-            return null;
-        }
-
-        return $data['Flows'];
+        return $result['flows'];
     }
 
     protected function buildDocument(mixed $item): IndexableDocument|false

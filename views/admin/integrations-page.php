@@ -47,7 +47,7 @@ use TypesenseSearch\Admin\Settings\OptionKeys;
             <div class="ts-settings__card">
                 <div class="ts-settings__card-header">
                     <h2><?php esc_html_e('Open ePlatform', 'typesense-search'); ?></h2>
-                    <p><?php esc_html_e('Open ePlatform is an open source e-service platform used by many Swedish municipalities to publish forms and digital services. This integration fetches your published e-services from its API and makes them searchable alongside your other content. The list is synced with WP-CLI, see below.', 'typesense-search'); ?></p>
+                    <p><?php esc_html_e('Open ePlatform is an open source e-service platform used by many Swedish municipalities to publish forms and digital services. This integration fetches your published e-services from its API and makes them searchable alongside your other content. The list is synced manually, see Sync status below.', 'typesense-search'); ?></p>
                 </div>
 
                 <div class="ts-settings__fields">
@@ -88,6 +88,17 @@ use TypesenseSearch\Admin\Settings\OptionKeys;
                             <p class="ts-field__description">
                                 <?php esc_html_e('Required. Paste the full link to your Open ePlatform "getflows" endpoint, for example https://eservices.example.com/api/v1/getflows/json. Open the link in a browser to check that it returns a list of flows.', 'typesense-search'); ?>
                             </p>
+                            <div class="ts-connection-test">
+                                <button type="button" id="ts-oep-test-url" class="button button-secondary ts-connection-test__button">
+                                    <svg class="ts-connection-test__spinner" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+                                    <svg class="ts-connection-test__icon" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                                    <?php esc_html_e('Test link', 'typesense-search'); ?>
+                                </button>
+                            </div>
+                            <div id="ts-oep-test-result" class="ts-connection-result" hidden>
+                                <span class="ts-connection-result__dot" aria-hidden="true"></span>
+                                <span class="ts-connection-result__message"></span>
+                            </div>
                         </div>
                     </div>
 
@@ -150,26 +161,28 @@ use TypesenseSearch\Admin\Settings\OptionKeys;
                         <div class="ts-field__label"><?php esc_html_e('Sync status', 'typesense-search'); ?></div>
                         <div class="ts-field__body">
                             <?php if (is_array($oepLastSync) && !empty($oepLastSync['time'])) : ?>
-                                <p>
-                                    <?php
-                                    echo esc_html(sprintf(
-                                        /* translators: 1: date and time, 2: number of e-services */
-                                        __('Last sync %1$s — %2$d e-services indexed.', 'typesense-search'),
-                                        wp_date(get_option('date_format') . ' ' . get_option('time_format'), (int) $oepLastSync['time']),
-                                        (int) ($oepLastSync['indexed'] ?? 0)
-                                    ));
-                                    ?>
-                                </p>
+                                <p data-js-oep-status><?php echo esc_html(\TypesenseSearch\Admin\IntegrationsPage::formatLastSync($oepLastSync)); ?></p>
                                 <?php if (empty($oepLastSync['ok'])) : ?>
                                     <p class="ts-field__description" style="color:#b32d2e">
                                         <?php echo esc_html((string) ($oepLastSync['message'] ?? '')); ?>
                                     </p>
                                 <?php endif; ?>
                             <?php else : ?>
-                                <p class="ts-field__description"><?php esc_html_e('Not synced yet. Run the WP-CLI command below to index the e-services.', 'typesense-search'); ?></p>
+                                <p class="ts-field__description" data-js-oep-status><?php esc_html_e('Not synced yet. Run the WP-CLI command below to index the e-services.', 'typesense-search'); ?></p>
                             <?php endif; ?>
+                            <div class="ts-connection-test">
+                                <button type="button" id="ts-oep-sync" class="button button-secondary ts-connection-test__button">
+                                    <svg class="ts-connection-test__spinner" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+                                    <svg class="ts-connection-test__icon" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                                    <?php esc_html_e('Sync now', 'typesense-search'); ?>
+                                </button>
+                            </div>
+                            <div id="ts-oep-sync-result" class="ts-connection-result" hidden>
+                                <span class="ts-connection-result__dot" aria-hidden="true"></span>
+                                <span class="ts-connection-result__message"></span>
+                            </div>
                             <p class="ts-field__description">
-                                <?php esc_html_e('Sync with WP-CLI:', 'typesense-search'); ?>
+                                <?php esc_html_e('Syncs using the saved settings. You can also sync with WP-CLI:', 'typesense-search'); ?>
                                 <code>wp typesense sync-external open-eplatform</code>
                             </p>
                         </div>

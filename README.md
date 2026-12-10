@@ -23,6 +23,7 @@ A WordPress plugin that integrates [Typesense](https://typesense.org) as the sea
    - [4.7 Statistics tab](#47-statistics-tab)
    - [4.8 Logging tab](#48-logging-tab)
    - [4.9 Status tab](#49-status-tab)
+   - [4.10 Integrations page](#410-integrations-page)
 5. [Per-post controls](#5-per-post-controls)
 6. [WP-CLI commands](#6-wp-cli-commands)
 7. [How indexing works](#7-how-indexing-works)
@@ -287,6 +288,31 @@ indexing. The log can be cleared from this tab.
 Checks whether the current configuration is valid and the collection exists. Can create the collection if it is missing.
 
 > **Multisite:** in network mode this tab checks the shared connection or the current site's active key instead, and legacy connection/key AJAX actions are unavailable. See [§10 Multisite network mode](#10-multisite-network-mode).
+
+### 4.10 Integrations page
+
+**Typesense search → Integrations** has one tab per built-in integration. Integrations index content from an external system into the same collection as your WordPress content. They are off until enabled.
+
+#### Open ePlatform
+
+[Open ePlatform](https://nordicpeak.com/open-eplatform) is an e-service platform used by many Swedish municipalities. The integration indexes your published e-services from its public "getflows" JSON feed.
+
+1. Enable the integration and paste the full link to your feed, for example `https://eservices.example.com/api/v1/getflows/json`. Use **Test link** to check that it returns a list of e-services.
+2. Save, then click **Sync now** (or run `wp typesense sync-external open-eplatform`).
+
+The sync is manual — there is no WP-Cron job. Run it again whenever the e-services change, for example from a system cron job. Services that have been removed or disabled in Open ePlatform are deleted from the index on the next sync, and turning the integration off removes them all immediately.
+
+Documents get the id `open-eplatform-<FlowFamilyID>` and the type `open_eplatform` (label "E-services"). External services (`IsExternal`) link straight to their `ExternalURL`; the rest link to their Open ePlatform overview page. The category is stored in `tags`, and `signing_label` / `authentication_label` hold the short requirement texts.
+
+Search hits use the built-in `eservice` hit template (Blade and plain). Optional settings:
+
+| Setting | Effect |
+|---------|--------|
+| Show full short description | Index the whole short description instead of a ~140 character excerpt. Applies on the next sync. |
+| Show department | Show the category as "Department" on hits. |
+| Show requirements | Show icons for services that require identification or signing. |
+
+You can map the placeholders `SEARCH_HIT_ESERVICE_CATEGORY`, `SEARCH_HIT_ESERVICE_AUTH` and `SEARCH_HIT_ESERVICE_SIGNING` or replace the template with the `Municipio/TypesenseSearch/hitTemplateView` and `Municipio/TypesenseSearch/postTypeToTemplate` filters.
 
 ---
 

@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-10T23:12:49+00:00\n"
+"POT-Creation-Date: 2026-12-10T23:50:03+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: typesense-search\n"
@@ -236,6 +236,28 @@ msgstr ""
 msgid "Reindexed \"%4$s\": %1$d indexed, %2$d skipped, %3$d failed."
 msgstr ""
 
+#: source/php/Admin/Ajax/IntegrationActions.php:38
+msgid "Enter a valid http(s) link first."
+msgstr ""
+
+#. translators: 1: number of e-services found, 2: number that will be indexed
+#: source/php/Admin/Ajax/IntegrationActions.php:57
+msgid "The link works. Found %1$d e-services, %2$d will be indexed."
+msgstr ""
+
+#: source/php/Admin/Ajax/IntegrationActions.php:72
+msgid "Save the settings with the integration enabled and an API URL first."
+msgstr ""
+
+#: source/php/Admin/Ajax/IntegrationActions.php:79
+msgid "The sync failed. See the indexing log."
+msgstr ""
+
+#. translators: %d: number of e-services
+#: source/php/Admin/Ajax/IntegrationActions.php:85
+msgid "Synced %d e-services."
+msgstr ""
+
 #: source/php/Admin/Ajax/LogActions.php:34
 msgid "Indexing log cleared."
 msgstr ""
@@ -285,8 +307,13 @@ msgstr ""
 msgid "Open ePlatform"
 msgstr ""
 
+#. translators: 1: date and time, 2: number of e-services
 #: source/php/Admin/IntegrationsPage.php:44
-#: source/php/Admin/IntegrationsPage.php:45
+msgid "Last sync %1$s — %2$d e-services indexed."
+msgstr ""
+
+#: source/php/Admin/IntegrationsPage.php:59
+#: source/php/Admin/IntegrationsPage.php:60
 #: views/admin/integrations-page.php:24
 #: views/admin/integrations-page.php:33
 msgid "Integrations"
@@ -1030,7 +1057,7 @@ msgstr ""
 
 #: source/php/Frontend/I18n.php:148
 #: source/php/Frontend/I18n.php:212
-#: views/admin/integrations-page.php:149
+#: views/admin/integrations-page.php:161
 msgid "Sync status"
 msgstr ""
 
@@ -1383,32 +1410,32 @@ msgstr ""
 msgid "PDF document"
 msgstr ""
 
-#: source/php/Integrations/OpenEPlatform/IndexingStrategy.php:86
-msgid "Some e-services could not be indexed. See the indexing log."
-msgstr ""
-
-#: source/php/Integrations/OpenEPlatform/IndexingStrategy.php:110
+#: source/php/Integrations/OpenEPlatform/FlowsFetcher.php:19
 msgid "No Open ePlatform API URL is configured."
 msgstr ""
 
 #. translators: %d: HTTP status code
-#: source/php/Integrations/OpenEPlatform/IndexingStrategy.php:125
+#: source/php/Integrations/OpenEPlatform/FlowsFetcher.php:31
 msgid "The API responded with HTTP %d."
 msgstr ""
 
-#: source/php/Integrations/OpenEPlatform/IndexingStrategy.php:140
+#: source/php/Integrations/OpenEPlatform/FlowsFetcher.php:44
 msgid "The API returned an unexpected response (no \"Flows\" list found)."
 msgstr ""
 
-#: source/php/Integrations/OpenEPlatform/IndexingStrategy.php:173
+#: source/php/Integrations/OpenEPlatform/IndexingStrategy.php:86
+msgid "Some e-services could not be indexed. See the indexing log."
+msgstr ""
+
+#: source/php/Integrations/OpenEPlatform/IndexingStrategy.php:143
 msgid "E-services"
 msgstr ""
 
-#: source/php/Integrations/OpenEPlatform/IndexingStrategy.php:179
+#: source/php/Integrations/OpenEPlatform/IndexingStrategy.php:149
 msgid "Requires identification"
 msgstr ""
 
-#: source/php/Integrations/OpenEPlatform/IndexingStrategy.php:182
+#: source/php/Integrations/OpenEPlatform/IndexingStrategy.php:152
 msgid "Requires signing"
 msgstr ""
 
@@ -1616,17 +1643,17 @@ msgid "Index content from external systems into your search."
 msgstr ""
 
 #: views/admin/integrations-page.php:50
-msgid "Open ePlatform is an open source e-service platform used by many Swedish municipalities to publish forms and digital services. This integration fetches your published e-services from its API and makes them searchable alongside your other content. The list is synced with WP-CLI, see below."
+msgid "Open ePlatform is an open source e-service platform used by many Swedish municipalities to publish forms and digital services. This integration fetches your published e-services from its API and makes them searchable alongside your other content. The list is synced manually, see Sync status below."
 msgstr ""
 
 #: views/admin/integrations-page.php:57
 msgid "Enable integration"
 msgstr ""
 
-#: views/admin/integrations-page.php:67
-#: views/admin/integrations-page.php:103
-#: views/admin/integrations-page.php:121
-#: views/admin/integrations-page.php:139
+#: views/admin/integrations-page.php:68
+#: views/admin/integrations-page.php:115
+#: views/admin/integrations-page.php:133
+#: views/admin/integrations-page.php:151
 #: views/admin/settings-tabs/advanced-settings.php:168
 #: views/admin/settings-tabs/advanced-settings.php:187
 #: views/admin/settings-tabs/advanced-settings.php:207
@@ -1642,10 +1669,10 @@ msgstr ""
 msgid "On"
 msgstr ""
 
-#: views/admin/integrations-page.php:68
-#: views/admin/integrations-page.php:104
-#: views/admin/integrations-page.php:122
-#: views/admin/integrations-page.php:140
+#: views/admin/integrations-page.php:69
+#: views/admin/integrations-page.php:116
+#: views/admin/integrations-page.php:134
+#: views/admin/integrations-page.php:152
 #: views/admin/settings-tabs/advanced-settings.php:168
 #: views/admin/settings-tabs/advanced-settings.php:187
 #: views/admin/settings-tabs/advanced-settings.php:207
@@ -1661,56 +1688,59 @@ msgstr ""
 msgid "Off"
 msgstr ""
 
-#: views/admin/integrations-page.php:72
+#: views/admin/integrations-page.php:73
 msgid "The integration does nothing until it is enabled and an API URL is set. Turning it off removes the e-services from the search index."
 msgstr ""
 
-#: views/admin/integrations-page.php:79
+#: views/admin/integrations-page.php:80
 msgid "API URL"
 msgstr ""
 
-#: views/admin/integrations-page.php:88
+#: views/admin/integrations-page.php:89
 msgid "Required. Paste the full link to your Open ePlatform \"getflows\" endpoint, for example https://eservices.example.com/api/v1/getflows/json. Open the link in a browser to check that it returns a list of flows."
 msgstr ""
 
-#: views/admin/integrations-page.php:94
+#: views/admin/integrations-page.php:95
+msgid "Test link"
+msgstr ""
+
+#: views/admin/integrations-page.php:106
 msgid "Show full short description"
 msgstr ""
 
-#: views/admin/integrations-page.php:107
+#: views/admin/integrations-page.php:119
 msgid "Show the whole short description of each e-service instead of cutting it off after about 140 characters. Takes effect the next time the e-services are synced. Search matches inside the text may still be shown as a shorter snippet."
 msgstr ""
 
-#: views/admin/integrations-page.php:112
+#: views/admin/integrations-page.php:124
 msgid "Show department"
 msgstr ""
 
-#: views/admin/integrations-page.php:125
+#: views/admin/integrations-page.php:137
 msgid "Show the e-service category as \"Department\" on search hits."
 msgstr ""
 
-#: views/admin/integrations-page.php:130
+#: views/admin/integrations-page.php:142
 msgid "Show requirements"
 msgstr ""
 
-#: views/admin/integrations-page.php:143
+#: views/admin/integrations-page.php:155
 msgid "Show icons for e-services that require identification or signing."
 msgstr ""
 
-#. translators: 1: date and time, 2: number of e-services
-#: views/admin/integrations-page.php:156
-msgid "Last sync %1$s — %2$d e-services indexed."
-msgstr ""
-
-#: views/admin/integrations-page.php:168
+#: views/admin/integrations-page.php:171
 msgid "Not synced yet. Run the WP-CLI command below to index the e-services."
 msgstr ""
 
-#: views/admin/integrations-page.php:171
-msgid "Sync with WP-CLI:"
+#: views/admin/integrations-page.php:177
+msgid "Sync now"
 msgstr ""
 
-#: views/admin/integrations-page.php:181
+#: views/admin/integrations-page.php:185
+msgid "Syncs using the saved settings. You can also sync with WP-CLI:"
+msgstr ""
+
+#: views/admin/integrations-page.php:195
 #: views/admin/settings-tabs/advanced-settings.php:261
 #: views/admin/settings-tabs/connection.php:292
 #: views/admin/settings-tabs/quick-search.php:158

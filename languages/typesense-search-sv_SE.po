@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Typesense Search 1.4.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/typesense-search\n"
-"POT-Creation-Date: 2026-12-10T23:12:49+00:00\n"
+"POT-Creation-Date: 2026-12-10T23:50:03+00:00\n"
 "PO-Revision-Date: 2026-06-16 15:06+0200\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -246,6 +246,29 @@ msgstr ""
 "Omindexerade \"%4$s\": %1$d indexerade, %2$d hoppades över, %3$d "
 "misslyckades."
 
+#: source/php/Admin/Ajax/IntegrationActions.php:38
+msgid "Enter a valid http(s) link first."
+msgstr "Ange en giltig http(s)-länk först."
+
+#. translators: 1: number of e-services found, 2: number that will be indexed
+#: source/php/Admin/Ajax/IntegrationActions.php:57
+msgid "The link works. Found %1$d e-services, %2$d will be indexed."
+msgstr "Länken fungerar. Hittade %1$d e-tjänster, %2$d kommer att indexeras."
+
+#: source/php/Admin/Ajax/IntegrationActions.php:72
+msgid "Save the settings with the integration enabled and an API URL first."
+msgstr ""
+"Spara inställningarna med integrationen aktiverad och en API-länk först."
+
+#: source/php/Admin/Ajax/IntegrationActions.php:79
+msgid "The sync failed. See the indexing log."
+msgstr "Synkningen misslyckades. Se indexeringsloggen."
+
+#. translators: %d: number of e-services
+#: source/php/Admin/Ajax/IntegrationActions.php:85
+msgid "Synced %d e-services."
+msgstr "Synkade %d e-tjänster."
+
 #: source/php/Admin/Ajax/LogActions.php:34
 msgid "Indexing log cleared."
 msgstr "Indexeringsloggen har rensats."
@@ -305,8 +328,13 @@ msgstr "Externa sidor är inte tillgängliga."
 msgid "Open ePlatform"
 msgstr "Open ePlatform"
 
+#. translators: 1: date and time, 2: number of e-services
 #: source/php/Admin/IntegrationsPage.php:44
-#: source/php/Admin/IntegrationsPage.php:45
+msgid "Last sync %1$s — %2$d e-services indexed."
+msgstr "Senaste synk %1$s — %2$d e-tjänster indexerade."
+
+#: source/php/Admin/IntegrationsPage.php:59
+#: source/php/Admin/IntegrationsPage.php:60
 #: views/admin/integrations-page.php:24 views/admin/integrations-page.php:33
 msgid "Integrations"
 msgstr "Integrationer"
@@ -1093,7 +1121,7 @@ msgid "Match type"
 msgstr "Matchningstyp"
 
 #: source/php/Frontend/I18n.php:148 source/php/Frontend/I18n.php:212
-#: views/admin/integrations-page.php:149
+#: views/admin/integrations-page.php:161
 msgid "Sync status"
 msgstr "Synkstatus"
 
@@ -1447,32 +1475,32 @@ msgstr "Kunde inte synka externa sidor."
 msgid "PDF document"
 msgstr "PDF-dokument"
 
-#: source/php/Integrations/OpenEPlatform/IndexingStrategy.php:86
-msgid "Some e-services could not be indexed. See the indexing log."
-msgstr "Vissa e-tjänster kunde inte indexeras. Se indexeringsloggen."
-
-#: source/php/Integrations/OpenEPlatform/IndexingStrategy.php:110
+#: source/php/Integrations/OpenEPlatform/FlowsFetcher.php:19
 msgid "No Open ePlatform API URL is configured."
 msgstr "Ingen API-länk till Open ePlatform är angiven."
 
 #. translators: %d: HTTP status code
-#: source/php/Integrations/OpenEPlatform/IndexingStrategy.php:125
+#: source/php/Integrations/OpenEPlatform/FlowsFetcher.php:31
 msgid "The API responded with HTTP %d."
 msgstr "API:et svarade med HTTP %d."
 
-#: source/php/Integrations/OpenEPlatform/IndexingStrategy.php:140
+#: source/php/Integrations/OpenEPlatform/FlowsFetcher.php:44
 msgid "The API returned an unexpected response (no \"Flows\" list found)."
 msgstr "API:et returnerade ett oväntat svar (ingen \"Flows\"-lista hittades)."
 
-#: source/php/Integrations/OpenEPlatform/IndexingStrategy.php:173
+#: source/php/Integrations/OpenEPlatform/IndexingStrategy.php:86
+msgid "Some e-services could not be indexed. See the indexing log."
+msgstr "Vissa e-tjänster kunde inte indexeras. Se indexeringsloggen."
+
+#: source/php/Integrations/OpenEPlatform/IndexingStrategy.php:143
 msgid "E-services"
 msgstr "E-tjänster"
 
-#: source/php/Integrations/OpenEPlatform/IndexingStrategy.php:179
+#: source/php/Integrations/OpenEPlatform/IndexingStrategy.php:149
 msgid "Requires identification"
 msgstr "Kräver legitimering"
 
-#: source/php/Integrations/OpenEPlatform/IndexingStrategy.php:182
+#: source/php/Integrations/OpenEPlatform/IndexingStrategy.php:152
 msgid "Requires signing"
 msgstr "Kräver signering"
 
@@ -1781,20 +1809,21 @@ msgid ""
 "Open ePlatform is an open source e-service platform used by many Swedish "
 "municipalities to publish forms and digital services. This integration "
 "fetches your published e-services from its API and makes them searchable "
-"alongside your other content. The list is synced with WP-CLI, see below."
+"alongside your other content. The list is synced manually, see Sync status "
+"below."
 msgstr ""
 "Open ePlatform är en e-tjänsteplattform med öppen källkod som används av "
 "många svenska kommuner för att publicera blanketter och digitala tjänster. "
 "Integrationen hämtar dina publicerade e-tjänster från dess API och gör dem "
-"sökbara tillsammans med ditt övriga innehåll. Listan synkas med WP-CLI, se "
-"nedan."
+"sökbara tillsammans med ditt övriga innehåll. Listan synkas manuellt, se "
+"Synkstatus nedan."
 
 #: views/admin/integrations-page.php:57
 msgid "Enable integration"
 msgstr "Aktivera integration"
 
-#: views/admin/integrations-page.php:67 views/admin/integrations-page.php:103
-#: views/admin/integrations-page.php:121 views/admin/integrations-page.php:139
+#: views/admin/integrations-page.php:68 views/admin/integrations-page.php:115
+#: views/admin/integrations-page.php:133 views/admin/integrations-page.php:151
 #: views/admin/settings-tabs/advanced-settings.php:168
 #: views/admin/settings-tabs/advanced-settings.php:187
 #: views/admin/settings-tabs/advanced-settings.php:207
@@ -1810,8 +1839,8 @@ msgstr "Aktivera integration"
 msgid "On"
 msgstr "På"
 
-#: views/admin/integrations-page.php:68 views/admin/integrations-page.php:104
-#: views/admin/integrations-page.php:122 views/admin/integrations-page.php:140
+#: views/admin/integrations-page.php:69 views/admin/integrations-page.php:116
+#: views/admin/integrations-page.php:134 views/admin/integrations-page.php:152
 #: views/admin/settings-tabs/advanced-settings.php:168
 #: views/admin/settings-tabs/advanced-settings.php:187
 #: views/admin/settings-tabs/advanced-settings.php:207
@@ -1827,7 +1856,7 @@ msgstr "På"
 msgid "Off"
 msgstr "Av"
 
-#: views/admin/integrations-page.php:72
+#: views/admin/integrations-page.php:73
 msgid ""
 "The integration does nothing until it is enabled and an API URL is set. "
 "Turning it off removes the e-services from the search index."
@@ -1835,11 +1864,11 @@ msgstr ""
 "Integrationen gör ingenting förrän den är aktiverad och en API-länk är "
 "angiven. Om du stänger av den tas e-tjänsterna bort från sökindexet."
 
-#: views/admin/integrations-page.php:79
+#: views/admin/integrations-page.php:80
 msgid "API URL"
 msgstr "API-länk"
 
-#: views/admin/integrations-page.php:88
+#: views/admin/integrations-page.php:89
 msgid ""
 "Required. Paste the full link to your Open ePlatform \"getflows\" endpoint, "
 "for example https://eservices.example.com/api/v1/getflows/json. Open the "
@@ -1850,49 +1879,55 @@ msgstr ""
 "json. Öppna länken i en webbläsare för att kontrollera att den returnerar en "
 "lista med flöden."
 
-#: views/admin/integrations-page.php:94
+#: views/admin/integrations-page.php:95
+msgid "Test link"
+msgstr "Testa länk"
+
+#: views/admin/integrations-page.php:106
 msgid "Show full short description"
 msgstr "Visa hela korta beskrivningen"
 
-#: views/admin/integrations-page.php:107
+#: views/admin/integrations-page.php:119
 msgid ""
 "Show the whole short description of each e-service instead of cutting it off "
 "after about 140 characters. Takes effect the next time the e-services are "
 "synced. Search matches inside the text may still be shown as a shorter "
 "snippet."
-msgstr "Visa e-tjänstens hela korta beskrivning i stället för att klippa den efter cirka 140 tecken. Gäller från nästa gång e-tjänsterna synkas. Sökträffar inne i texten kan fortfarande visas som ett kortare utdrag."
+msgstr ""
+"Visa e-tjänstens hela korta beskrivning i stället för att klippa den efter "
+"cirka 140 tecken. Gäller från nästa gång e-tjänsterna synkas. Sökträffar "
+"inne i texten kan fortfarande visas som ett kortare utdrag."
 
-#: views/admin/integrations-page.php:112
+#: views/admin/integrations-page.php:124
 msgid "Show department"
 msgstr "Visa avdelning"
 
-#: views/admin/integrations-page.php:125
+#: views/admin/integrations-page.php:137
 msgid "Show the e-service category as \"Department\" on search hits."
 msgstr "Visa e-tjänstens kategori som \"Avdelning\" i sökträffarna."
 
-#: views/admin/integrations-page.php:130
+#: views/admin/integrations-page.php:142
 msgid "Show requirements"
 msgstr "Visa krav"
 
-#: views/admin/integrations-page.php:143
+#: views/admin/integrations-page.php:155
 msgid "Show icons for e-services that require identification or signing."
 msgstr "Visa ikoner för e-tjänster som kräver legitimering eller signering."
 
-#. translators: 1: date and time, 2: number of e-services
-#: views/admin/integrations-page.php:156
-msgid "Last sync %1$s — %2$d e-services indexed."
-msgstr "Senaste synk %1$s — %2$d e-tjänster indexerade."
-
-#: views/admin/integrations-page.php:168
+#: views/admin/integrations-page.php:171
 msgid "Not synced yet. Run the WP-CLI command below to index the e-services."
 msgstr ""
 "Inte synkad ännu. Kör WP-CLI-kommandot nedan för att indexera e-tjänsterna."
 
-#: views/admin/integrations-page.php:171
-msgid "Sync with WP-CLI:"
-msgstr "Synka med WP-CLI:"
+#: views/admin/integrations-page.php:177
+msgid "Sync now"
+msgstr "Synka nu"
 
-#: views/admin/integrations-page.php:181
+#: views/admin/integrations-page.php:185
+msgid "Syncs using the saved settings. You can also sync with WP-CLI:"
+msgstr "Synkar med de sparade inställningarna. Du kan också synka med WP-CLI:"
+
+#: views/admin/integrations-page.php:195
 #: views/admin/settings-tabs/advanced-settings.php:261
 #: views/admin/settings-tabs/connection.php:292
 #: views/admin/settings-tabs/quick-search.php:158
@@ -3021,6 +3056,9 @@ msgstr "Avdelning"
 #: views/templates/hits/hit-jobposting.blade.php:22
 msgid "Valid through"
 msgstr "Sista ansökningsdag"
+
+#~ msgid "Sync with WP-CLI:"
+#~ msgstr "Synka med WP-CLI:"
 
 #~ msgid "Not synced yet. The first sync runs shortly after saving."
 #~ msgstr "Inte synkad ännu. Den första synken körs strax efter att du sparat."

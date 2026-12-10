@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- An **Integrations** page under Typesense search with a built-in Open ePlatform integration: enable it, paste your "getflows" feed link, test the link and sync e-services into the search index from the page or with `wp typesense sync-external open-eplatform`.
+- A built-in `eservice` hit template (Blade and plain) that shows the category as "Department" and icons for e-services that require identification or signing, with settings to hide either row or show the full short description.
+
 ## [1.12.0] - 2026-12-07
 
 ### Added

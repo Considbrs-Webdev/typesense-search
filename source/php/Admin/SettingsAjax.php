@@ -6,6 +6,7 @@ use TypesenseSearch\Admin\Ajax\CollectionActions;
 use TypesenseSearch\Admin\Ajax\ConnectionActions;
 use TypesenseSearch\Admin\Ajax\FacetActions;
 use TypesenseSearch\Admin\Ajax\IndexingActions;
+use TypesenseSearch\Admin\Ajax\IntegrationActions;
 use TypesenseSearch\Admin\Ajax\LogActions;
 use TypesenseSearch\Admin\Ajax\SearchKeyActions;
 use TypesenseSearch\Services\SettingsRepository;
@@ -35,6 +36,8 @@ class SettingsAjax
     public const AJAX_ACTION_FIX_SEARCH_KEY    = 'typesense_fix_search_key';
     public const AJAX_ACTION_STATUS_CREATE_COL = 'typesense_status_create_collection';
     public const AJAX_ACTION_CLEAR_LOG         = 'typesense_clear_indexing_log';
+    public const AJAX_ACTION_OEP_TEST_URL      = 'typesense_oep_test_url';
+    public const AJAX_ACTION_OEP_SYNC          = 'typesense_oep_sync';
 
     public function __construct(private readonly SettingsRepository $settings)
     {
@@ -44,5 +47,6 @@ class SettingsAjax
         (new IndexingActions($this->settings))->register();
         (new FacetActions($this->settings))->register();
         (new LogActions())->register();
+        (new IntegrationActions())->register();
     }
 }
