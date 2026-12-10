@@ -8,6 +8,9 @@
  * @var string               $pageUrl
  * @var bool                 $oepEnabled
  * @var string               $oepUrl
+ * @var bool                 $oepFullDescription
+ * @var bool                 $oepShowSection
+ * @var bool                 $oepShowRequirements
  * @var mixed                $oepLastSync  Array {time, ok, message, indexed} or empty.
  */
 
@@ -84,6 +87,60 @@ use TypesenseSearch\Admin\Settings\OptionKeys;
                             <p class="ts-field__description">
                                 <?php esc_html_e('Required. Paste the full link to your Open ePlatform "getflows" endpoint, for example https://eservices.example.com/api/v1/getflows/json. Open the link in a browser to check that it returns a list of flows.', 'typesense-search'); ?>
                             </p>
+                        </div>
+                    </div>
+
+                    <div class="ts-field">
+                        <div class="ts-field__label"><?php esc_html_e('Show full short description', 'typesense-search'); ?></div>
+                        <div class="ts-field__body">
+                            <input type="hidden" name="<?php echo esc_attr(OptionKeys::OPTION_OPEN_EPLATFORM_FULL_DESCRIPTION); ?>" value="0" />
+                            <label for="ts-oep-full-description" class="ts-toggle">
+                                <input type="checkbox" id="ts-oep-full-description"
+                                       name="<?php echo esc_attr(OptionKeys::OPTION_OPEN_EPLATFORM_FULL_DESCRIPTION); ?>"
+                                       value="1" <?php checked($oepFullDescription); ?> class="ts-toggle__input" />
+                                <span class="ts-toggle__track" aria-hidden="true"><span class="ts-toggle__thumb"></span></span>
+                                <span class="ts-toggle__status">
+                                    <span class="ts-toggle__status-on"><?php esc_html_e('On', 'typesense-search'); ?></span>
+                                    <span class="ts-toggle__status-off"><?php esc_html_e('Off', 'typesense-search'); ?></span>
+                                </span>
+                            </label>
+                            <p class="ts-field__description"><?php esc_html_e('Show the whole short description of each e-service instead of cutting it off after about 140 characters. Takes effect the next time the e-services are synced. Search matches inside the text may still be shown as a shorter snippet.', 'typesense-search'); ?></p>
+                        </div>
+                    </div>
+
+                    <div class="ts-field">
+                        <div class="ts-field__label"><?php esc_html_e('Show department', 'typesense-search'); ?></div>
+                        <div class="ts-field__body">
+                            <input type="hidden" name="<?php echo esc_attr(OptionKeys::OPTION_OPEN_EPLATFORM_SHOW_SECTION); ?>" value="0" />
+                            <label for="ts-oep-show-section" class="ts-toggle">
+                                <input type="checkbox" id="ts-oep-show-section"
+                                       name="<?php echo esc_attr(OptionKeys::OPTION_OPEN_EPLATFORM_SHOW_SECTION); ?>"
+                                       value="1" <?php checked($oepShowSection); ?> class="ts-toggle__input" />
+                                <span class="ts-toggle__track" aria-hidden="true"><span class="ts-toggle__thumb"></span></span>
+                                <span class="ts-toggle__status">
+                                    <span class="ts-toggle__status-on"><?php esc_html_e('On', 'typesense-search'); ?></span>
+                                    <span class="ts-toggle__status-off"><?php esc_html_e('Off', 'typesense-search'); ?></span>
+                                </span>
+                            </label>
+                            <p class="ts-field__description"><?php esc_html_e('Show the e-service category as "Department" on search hits.', 'typesense-search'); ?></p>
+                        </div>
+                    </div>
+
+                    <div class="ts-field">
+                        <div class="ts-field__label"><?php esc_html_e('Show requirements', 'typesense-search'); ?></div>
+                        <div class="ts-field__body">
+                            <input type="hidden" name="<?php echo esc_attr(OptionKeys::OPTION_OPEN_EPLATFORM_SHOW_REQUIREMENTS); ?>" value="0" />
+                            <label for="ts-oep-show-requirements" class="ts-toggle">
+                                <input type="checkbox" id="ts-oep-show-requirements"
+                                       name="<?php echo esc_attr(OptionKeys::OPTION_OPEN_EPLATFORM_SHOW_REQUIREMENTS); ?>"
+                                       value="1" <?php checked($oepShowRequirements); ?> class="ts-toggle__input" />
+                                <span class="ts-toggle__track" aria-hidden="true"><span class="ts-toggle__thumb"></span></span>
+                                <span class="ts-toggle__status">
+                                    <span class="ts-toggle__status-on"><?php esc_html_e('On', 'typesense-search'); ?></span>
+                                    <span class="ts-toggle__status-off"><?php esc_html_e('Off', 'typesense-search'); ?></span>
+                                </span>
+                            </label>
+                            <p class="ts-field__description"><?php esc_html_e('Show icons for e-services that require identification or signing.', 'typesense-search'); ?></p>
                         </div>
                     </div>
 

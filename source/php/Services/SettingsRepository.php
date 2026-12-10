@@ -167,6 +167,21 @@ class SettingsRepository
         return (bool) get_option(Settings::OPTION_OPEN_EPLATFORM_ENABLED, 0);
     }
 
+    public function showOpenEPlatformFullDescription(): bool
+    {
+        return (bool) get_option(Settings::OPTION_OPEN_EPLATFORM_FULL_DESCRIPTION, 0);
+    }
+
+    public function showOpenEPlatformSection(): bool
+    {
+        return (bool) get_option(Settings::OPTION_OPEN_EPLATFORM_SHOW_SECTION, 1);
+    }
+
+    public function showOpenEPlatformRequirements(): bool
+    {
+        return (bool) get_option(Settings::OPTION_OPEN_EPLATFORM_SHOW_REQUIREMENTS, 1);
+    }
+
     public function getOpenEPlatformUrl(): string
     {
         return trim((string) get_option(Settings::OPTION_OPEN_EPLATFORM_URL, ''));

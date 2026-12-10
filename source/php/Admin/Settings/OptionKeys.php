@@ -49,6 +49,9 @@ class OptionKeys
     public const OPTION_QUICK_SEARCH_HITS_PER_PAGE = 'typesense_quick_search_hits_per_page';
     public const OPTION_OPEN_EPLATFORM_ENABLED     = 'typesense_search_open_eplatform_enabled';
     public const OPTION_OPEN_EPLATFORM_URL         = 'typesense_search_open_eplatform_url';
+    public const OPTION_OPEN_EPLATFORM_SHOW_SECTION      = 'typesense_search_open_eplatform_show_section';
+    public const OPTION_OPEN_EPLATFORM_SHOW_REQUIREMENTS = 'typesense_search_open_eplatform_show_requirements';
+    public const OPTION_OPEN_EPLATFORM_FULL_DESCRIPTION  = 'typesense_search_open_eplatform_full_description';
     public const OPTION_OPEN_EPLATFORM_LAST_SYNC   = 'typesense_search_open_eplatform_last_sync';
     public const OPTION_INDEX_PDF                  = 'typesense_search_index_pdf';
 }

@@ -17,10 +17,13 @@
                     <p class="c-typography c-card__content c-typography__variant--p u-margin__y--0">
                         {SEARCH_HIT_EXCERPT}
                     </p>
+                    @if (($eserviceShowSection ?? true))
                     <span class="c-typography c-typography__variant--meta">
                         <strong>{{ _x('Section', 'E-services', 'typesense-search') }}:</strong>
                         {SEARCH_HIT_ESERVICE_CATEGORY}
                     </span>
+                    @endif
+                    @if (($eserviceShowRequirements ?? true))
                     <div class="c-group c-group--horizontal c-group--gap-3" data-js-hide-if-empty>
                         <span class="c-typography c-typography__variant--meta c-group c-group--horizontal c-group--align-items-center c-group--gap-1" data-js-hide-if-empty>
                             @icon(['icon' => 'badge', 'size' => 'sm'])@endicon {SEARCH_HIT_ESERVICE_AUTH}
@@ -29,6 +32,7 @@
                             @icon(['icon' => 'draw', 'size' => 'sm'])@endicon {SEARCH_HIT_ESERVICE_SIGNING}
                         </span>
                     </div>
+                    @endif
                 </div>
             </div>
         </div>

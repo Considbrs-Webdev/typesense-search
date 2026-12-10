@@ -18,7 +18,7 @@ class OpenEPlatformIndexingStrategyTest extends TestCase
     {
         return new IndexingStrategy(
             Mockery::mock(TypesenseClientService::class),
-            $settings ?? Mockery::mock(SettingsRepository::class),
+            $settings ?? Mockery::mock(SettingsRepository::class)->shouldReceive('showOpenEPlatformFullDescription')->andReturn(false)->byDefault()->getMock(),
             Mockery::mock(LoggerInterface::class)->shouldIgnoreMissing()
         );
     }
@@ -153,5 +153,15 @@ class OpenEPlatformIndexingStrategyTest extends TestCase
         self::assertSame('Requires identification', $doc->get('authentication_label'));
         self::assertSame('', $doc->get('signing_label'));
         self::assertFalse($this->call($strategy, 'buildDocument', $this->flow(['Enabled' => false])));
+    }
+
+    public function test_full_short_description_is_not_truncated_when_enabled(): void
+    {
+        $long = str_repeat('ord ', 80) . 'slut';
+        $settings = Mockery::mock(SettingsRepository::class);
+        $settings->shouldReceive('showOpenEPlatformFullDescription')->andReturn(true);
+
+        $full = $this->call($this->strategy($settings), 'buildDocument', $this->flow(['ShortDescription' => '<p>' . $long . '</p>']));
+        self::assertSame($long, $full->get('excerpt'));
     }
 }

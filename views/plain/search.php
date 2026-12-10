@@ -137,7 +137,7 @@ if (!defined('WPINC')) {
     <?php PlainSearchTemplate::render('pagination.php', ['lang' => $lang]); ?>
 
     <?php foreach (($hitTemplates ?? []) as $templateKey) : ?>
-        <?php PlainSearchTemplate::render('hits/hit-' . sanitize_key($templateKey) . '.php'); ?>
+        <?php PlainSearchTemplate::render('hits/hit-' . sanitize_key($templateKey) . '.php', ['eserviceShowSection' => $eserviceShowSection ?? true, 'eserviceShowRequirements' => $eserviceShowRequirements ?? true]); ?>
     <?php endforeach; ?>
 </section>
 

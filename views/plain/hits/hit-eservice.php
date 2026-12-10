@@ -16,11 +16,15 @@ if (!defined('WPINC')) {
             <a class="ts-search-hit-card__link" href="{SEARCH_HIT_LINK}">{SEARCH_HIT_HEADING}</a>
         </h2>
         <p class="ts-plain-card__excerpt">{SEARCH_HIT_EXCERPT}</p>
+        <?php if ($eserviceShowSection ?? true) : ?>
         <span class="ts-plain-card__path">
             <strong><?php echo esc_html_x('Section', 'E-services', 'typesense-search'); ?>:</strong>
             {SEARCH_HIT_ESERVICE_CATEGORY}
         </span>
+        <?php endif; ?>
+        <?php if ($eserviceShowRequirements ?? true) : ?>
         <span class="ts-plain-card__path" data-js-hide-if-empty>{SEARCH_HIT_ESERVICE_AUTH}</span>
         <span class="ts-plain-card__path" data-js-hide-if-empty>{SEARCH_HIT_ESERVICE_SIGNING}</span>
+        <?php endif; ?>
     </article>
 </template>

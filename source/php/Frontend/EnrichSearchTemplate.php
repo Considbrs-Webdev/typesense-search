@@ -83,6 +83,10 @@ class EnrichSearchTemplate
 		// Sort control style: 'radio' | 'dropdown' — controlled by admin setting
 		$data['sortDisplay'] = $this->settings->getSortDisplay();
 
+		// Open ePlatform hit template: which optional rows to render.
+		$data['eserviceShowSection']      = $this->settings->showOpenEPlatformSection();
+		$data['eserviceShowRequirements'] = $this->settings->showOpenEPlatformRequirements();
+
 		// Home URL used by the search form
 		$data['homeUrl'] = $data['homeUrl'] ?? home_url('/');
 

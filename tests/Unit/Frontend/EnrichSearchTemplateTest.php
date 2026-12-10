@@ -35,6 +35,8 @@ class EnrichSearchTemplateTest extends TestCase
         $settings = Mockery::mock(SettingsRepository::class);
         $settings->shouldReceive('canUseTypesense')->andReturn(true);
         $settings->shouldReceive('getSortDisplay')->andReturn('radio');
+        $settings->shouldReceive('showOpenEPlatformSection')->andReturn(true);
+        $settings->shouldReceive('showOpenEPlatformRequirements')->andReturn(true);
 
         $enricher = new EnrichSearchTemplate($settings);
         $data     = $enricher->addTypesenseViewData([]);
@@ -59,6 +61,8 @@ class EnrichSearchTemplateTest extends TestCase
         $settings = Mockery::mock(SettingsRepository::class);
         $settings->shouldReceive('canUseTypesense')->andReturn(true);
         $settings->shouldReceive('getSortDisplay')->andReturn('dropdown');
+        $settings->shouldReceive('showOpenEPlatformSection')->andReturn(true);
+        $settings->shouldReceive('showOpenEPlatformRequirements')->andReturn(true);
 
         $receivedContext = [];
         Functions\when('apply_filters')->alias(static function (string $hook, mixed $value, mixed ...$args) use (&$receivedContext) {
@@ -129,6 +133,8 @@ class EnrichSearchTemplateTest extends TestCase
         $settings = Mockery::mock(SettingsRepository::class);
         $settings->shouldReceive('canUseTypesense')->andReturn(true);
         $settings->shouldReceive('getSortDisplay')->andReturn('radio');
+        $settings->shouldReceive('showOpenEPlatformSection')->andReturn(true);
+        $settings->shouldReceive('showOpenEPlatformRequirements')->andReturn(true);
 
         $enricher = new EnrichSearchTemplate($settings);
         $data     = $enricher->addTypesenseViewData([]);

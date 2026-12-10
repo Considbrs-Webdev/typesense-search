@@ -195,6 +195,23 @@ class SettingsRegistry
             'default'           => 0,
         ]);
 
+        register_setting(OptionKeys::OPTION_GROUP_INTEGRATIONS, OptionKeys::OPTION_OPEN_EPLATFORM_FULL_DESCRIPTION, [
+            'type'              => 'integer',
+            'sanitize_callback' => static fn (mixed $value): int => absint($value) ? 1 : 0,
+            'default'           => 0,
+        ]);
+
+        foreach ([
+            OptionKeys::OPTION_OPEN_EPLATFORM_SHOW_SECTION,
+            OptionKeys::OPTION_OPEN_EPLATFORM_SHOW_REQUIREMENTS,
+        ] as $option) {
+            register_setting(OptionKeys::OPTION_GROUP_INTEGRATIONS, $option, [
+                'type'              => 'integer',
+                'sanitize_callback' => static fn (mixed $value): int => absint($value) ? 1 : 0,
+                'default'           => 1,
+            ]);
+        }
+
         register_setting(OptionKeys::OPTION_GROUP_INTEGRATIONS, OptionKeys::OPTION_OPEN_EPLATFORM_URL, [
             'type'              => 'string',
             'sanitize_callback' => [$this, 'sanitizeHttpUrl'],

@@ -167,7 +167,7 @@ class IndexingStrategy extends AbstractExternalIndexingStrategy
             'id'               => $this->getExternalId($item),
             'title'            => $name,
             'content'          => $longText !== $shortText ? $longText : '',
-            'excerpt'          => ExcerptHelper::build($shortText !== '' ? $shortText : $longText),
+            'excerpt'          => $this->buildExcerpt($shortText, $longText),
             'url'              => $url,
             'type'             => self::TYPE,
             'type_name'        => __('E-services', 'typesense-search'),
@@ -182,6 +182,19 @@ class IndexingStrategy extends AbstractExternalIndexingStrategy
                 ? __('Requires signing', 'typesense-search')
                 : '',
         ]);
+    }
+
+    /**
+     * The short description is already written as a summary, so it can be
+     * indexed untruncated; otherwise the usual excerpt length applies.
+     */
+    private function buildExcerpt(string $shortText, string $longText): string
+    {
+        if ($shortText !== '' && $this->getSettings()->showOpenEPlatformFullDescription()) {
+            return $shortText;
+        }
+
+        return ExcerptHelper::build($shortText !== '' ? $shortText : $longText);
     }
 
     /**

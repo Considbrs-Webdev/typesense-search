@@ -79,6 +79,9 @@ class IntegrationsPage
         $pageUrl         = admin_url('admin.php?page=' . self::PAGE_SLUG);
         $oepEnabled      = $this->settings->isOpenEPlatformEnabled();
         $oepUrl          = $this->settings->getOpenEPlatformUrl();
+        $oepFullDescription  = $this->settings->showOpenEPlatformFullDescription();
+        $oepShowSection      = $this->settings->showOpenEPlatformSection();
+        $oepShowRequirements = $this->settings->showOpenEPlatformRequirements();
         $oepLastSync     = get_option(OptionKeys::OPTION_OPEN_EPLATFORM_LAST_SYNC, []);
 
         include TYPESENSESEARCH_PATH . 'views/admin/integrations-page.php';

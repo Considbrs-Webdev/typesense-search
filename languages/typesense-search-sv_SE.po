@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Typesense Search 1.4.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/typesense-search\n"
-"POT-Creation-Date: 2026-12-10T23:06:17+00:00\n"
+"POT-Creation-Date: 2026-12-10T23:12:49+00:00\n"
 "PO-Revision-Date: 2026-06-16 15:06+0200\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -301,13 +301,13 @@ msgid "External pages are not available."
 msgstr "Externa sidor är inte tillgängliga."
 
 #: source/php/Admin/IntegrationsPage.php:31
-#: views/admin/integrations-page.php:46
+#: views/admin/integrations-page.php:49
 msgid "Open ePlatform"
 msgstr "Open ePlatform"
 
 #: source/php/Admin/IntegrationsPage.php:44
 #: source/php/Admin/IntegrationsPage.php:45
-#: views/admin/integrations-page.php:21 views/admin/integrations-page.php:30
+#: views/admin/integrations-page.php:24 views/admin/integrations-page.php:33
 msgid "Integrations"
 msgstr "Integrationer"
 
@@ -1093,7 +1093,7 @@ msgid "Match type"
 msgstr "Matchningstyp"
 
 #: source/php/Frontend/I18n.php:148 source/php/Frontend/I18n.php:212
-#: views/admin/integrations-page.php:92
+#: views/admin/integrations-page.php:149
 msgid "Sync status"
 msgstr "Synkstatus"
 
@@ -1772,11 +1772,11 @@ msgstr ""
 "destination än den som är inställd nu. Uppdatera anslutningsinställningarna "
 "eller provisioneringsdestinationen så att de stämmer överens."
 
-#: views/admin/integrations-page.php:25
+#: views/admin/integrations-page.php:28
 msgid "Index content from external systems into your search."
 msgstr "Indexera innehåll från externa system i din sökning."
 
-#: views/admin/integrations-page.php:47
+#: views/admin/integrations-page.php:50
 msgid ""
 "Open ePlatform is an open source e-service platform used by many Swedish "
 "municipalities to publish forms and digital services. This integration "
@@ -1789,11 +1789,12 @@ msgstr ""
 "sökbara tillsammans med ditt övriga innehåll. Listan synkas med WP-CLI, se "
 "nedan."
 
-#: views/admin/integrations-page.php:54
+#: views/admin/integrations-page.php:57
 msgid "Enable integration"
 msgstr "Aktivera integration"
 
-#: views/admin/integrations-page.php:64
+#: views/admin/integrations-page.php:67 views/admin/integrations-page.php:103
+#: views/admin/integrations-page.php:121 views/admin/integrations-page.php:139
 #: views/admin/settings-tabs/advanced-settings.php:168
 #: views/admin/settings-tabs/advanced-settings.php:187
 #: views/admin/settings-tabs/advanced-settings.php:207
@@ -1809,7 +1810,8 @@ msgstr "Aktivera integration"
 msgid "On"
 msgstr "På"
 
-#: views/admin/integrations-page.php:65
+#: views/admin/integrations-page.php:68 views/admin/integrations-page.php:104
+#: views/admin/integrations-page.php:122 views/admin/integrations-page.php:140
 #: views/admin/settings-tabs/advanced-settings.php:168
 #: views/admin/settings-tabs/advanced-settings.php:187
 #: views/admin/settings-tabs/advanced-settings.php:207
@@ -1825,7 +1827,7 @@ msgstr "På"
 msgid "Off"
 msgstr "Av"
 
-#: views/admin/integrations-page.php:69
+#: views/admin/integrations-page.php:72
 msgid ""
 "The integration does nothing until it is enabled and an API URL is set. "
 "Turning it off removes the e-services from the search index."
@@ -1833,11 +1835,11 @@ msgstr ""
 "Integrationen gör ingenting förrän den är aktiverad och en API-länk är "
 "angiven. Om du stänger av den tas e-tjänsterna bort från sökindexet."
 
-#: views/admin/integrations-page.php:76
+#: views/admin/integrations-page.php:79
 msgid "API URL"
 msgstr "API-länk"
 
-#: views/admin/integrations-page.php:85
+#: views/admin/integrations-page.php:88
 msgid ""
 "Required. Paste the full link to your Open ePlatform \"getflows\" endpoint, "
 "for example https://eservices.example.com/api/v1/getflows/json. Open the "
@@ -1848,21 +1850,49 @@ msgstr ""
 "json. Öppna länken i en webbläsare för att kontrollera att den returnerar en "
 "lista med flöden."
 
+#: views/admin/integrations-page.php:94
+msgid "Show full short description"
+msgstr "Visa hela korta beskrivningen"
+
+#: views/admin/integrations-page.php:107
+msgid ""
+"Show the whole short description of each e-service instead of cutting it off "
+"after about 140 characters. Takes effect the next time the e-services are "
+"synced. Search matches inside the text may still be shown as a shorter "
+"snippet."
+msgstr "Visa e-tjänstens hela korta beskrivning i stället för att klippa den efter cirka 140 tecken. Gäller från nästa gång e-tjänsterna synkas. Sökträffar inne i texten kan fortfarande visas som ett kortare utdrag."
+
+#: views/admin/integrations-page.php:112
+msgid "Show department"
+msgstr "Visa avdelning"
+
+#: views/admin/integrations-page.php:125
+msgid "Show the e-service category as \"Department\" on search hits."
+msgstr "Visa e-tjänstens kategori som \"Avdelning\" i sökträffarna."
+
+#: views/admin/integrations-page.php:130
+msgid "Show requirements"
+msgstr "Visa krav"
+
+#: views/admin/integrations-page.php:143
+msgid "Show icons for e-services that require identification or signing."
+msgstr "Visa ikoner för e-tjänster som kräver legitimering eller signering."
+
 #. translators: 1: date and time, 2: number of e-services
-#: views/admin/integrations-page.php:99
+#: views/admin/integrations-page.php:156
 msgid "Last sync %1$s — %2$d e-services indexed."
 msgstr "Senaste synk %1$s — %2$d e-tjänster indexerade."
 
-#: views/admin/integrations-page.php:111
+#: views/admin/integrations-page.php:168
 msgid "Not synced yet. Run the WP-CLI command below to index the e-services."
 msgstr ""
 "Inte synkad ännu. Kör WP-CLI-kommandot nedan för att indexera e-tjänsterna."
 
-#: views/admin/integrations-page.php:114
+#: views/admin/integrations-page.php:171
 msgid "Sync with WP-CLI:"
 msgstr "Synka med WP-CLI:"
 
-#: views/admin/integrations-page.php:124
+#: views/admin/integrations-page.php:181
 #: views/admin/settings-tabs/advanced-settings.php:261
 #: views/admin/settings-tabs/connection.php:292
 #: views/admin/settings-tabs/quick-search.php:158
@@ -2981,8 +3011,8 @@ msgstr ""
 msgid "Re-run checks"
 msgstr "Kör om kontroller"
 
-#: views/plain/hits/hit-eservice.php:20
-#: views/templates/hits/hit-eservice.blade.php:21
+#: views/plain/hits/hit-eservice.php:21
+#: views/templates/hits/hit-eservice.blade.php:22
 msgctxt "E-services"
 msgid "Section"
 msgstr "Avdelning"
