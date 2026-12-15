@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-15
+
 ### Added
 
 - An **Integrations** page under Typesense search with a built-in Open ePlatform integration: enable it, paste your "getflows" feed link, test the link and sync e-services into the search index from the page or with `wp typesense sync-external open-eplatform`.
