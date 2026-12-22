@@ -1,7 +1,21 @@
-# Typesense Search Feature Roadmap
+# Typesense Search Roadmap
 
-Reviewed against local revision `10c5d6a` on 2026-09-07. The three features below
-remain **unimplemented proposals**, not commitments or ready-to-build specs.
+Single roadmap for the plugin, in three parts: [features](#part-1-features),
+[performance](#part-2-performance) and [refactoring](#part-3-refactoring).
+All items are **proposals**, not commitments or ready-to-build specs, unless
+marked otherwise. Performance notes (reviewed against `defc527`, release 1.13.0,
+2026-12-22) come from reading the code and have not been profiled.
+
+Preserve option names, tables, public hooks, filters, routes, CLI commands and
+REST routes unless a migration is part of the change (see CLAUDE.md).
+
+---
+
+# Part 1: Features
+
+Feature review: local revision `10c5d6a`, 2026-09-07. Features A and B remain
+unimplemented proposals. (External pages, formerly Feature C, has been
+implemented and removed from this roadmap.)
 Pinned results and synonyms already exist; they do not implement these features.
 The `typesense_search_notices` string in SearchStatisticsActions is an admin
 notice group, not a search-notices feature or table.
@@ -209,111 +223,150 @@ sub-section):
 
 ---
 
-## Feature C: External pages
-
-### Goal
-
-Editors can register pages that do not exist in WordPress (for example a
-booking system, a third-party service or a page on another domain) so they
-show up as hits in search results. An admin page, modelled on the existing
-Pinned results and Synonyms pages, lets editors add, edit and remove these
-entries. The user-facing name of the type is **External page**.
-
-Each External page has:
-
-- **Title** — shown as the hit heading.
-- **Content** — searchable text, also used for the hit excerpt.
-- **URL** — where the hit links to.
-
-### Data model
-
-Proposed: one row per external page in a new `$wpdb->prefix` +
-`typesense_search_external_pages` table, following the conventions of the other
-custom tables (see the DB schema note in CLAUDE.md; a new table needs no
-backward-compatible migration until it has been released).
-
-| column     | type                     | notes                              |
-|------------|--------------------------|------------------------------------|
-| id         | bigint PK AUTO_INCREMENT |                                    |
-| title      | varchar(191)             | required                           |
-| content    | longtext                 | plain text; markup policy below    |
-| url        | varchar(2083)            | required, absolute http(s) URL     |
-| created_at | datetime                 |                                    |
-| updated_at | datetime                 |                                    |
-
-### Indexing
-
-The entries are indexed into Typesense alongside regular content so they are
-returned by the normal search request. Two ways to do it, to be decided (see
-open decisions):
-
-1. **External indexing strategy** — implement `ExternalIndexingStrategyInterface`
-   and register it in `IndexingFeature`. Sync runs on save/delete of an entry
-   and via `runExternalSync($id)` / `runAllExternalSyncs()` (cron and CLI).
-   This fits the existing pull-driven model best.
-2. Query-time merge from the database. Rejected as the default: it bypasses
-   ranking, typo tolerance, synonyms and pagination.
-
-Indexed documents need a stable id that cannot collide with WordPress post ids
-(for example an `external-<id>` prefix), a post-type-like value of
-`external_page` for filtering and labelling, and the permalink field set to the
-stored URL. Deleting an entry removes its document.
-
-### Architecture
-
-Follows the same structure as `PinnedResults/`:
-
-```
-source/php/ExternalPages/
-    Database.php          table definition and migrations
-    Repository.php        CRUD
-    IndexingStrategy.php  ExternalIndexingStrategyInterface implementation
-source/php/Admin/ExternalPagesPage.php  menu and assets, like PinnedResultsPage
-source/php/Admin/Ajax/                  one class per action (save, delete, list)
-
-source/js/external-pages/
-    types.ts
-    state.ts
-    api.ts
-    render.ts
-    events.ts
-source/js/external-pages-admin.ts       thin entry
-```
-
-Bootstrap wiring goes in a new `Bootstrap/ExternalPagesFeature.php`, following
-`PinnedResultsFeature`. Writes require `manage_options` and a nonce.
-
-### Frontend integration
-
-Hits from External pages render like other results, with the URL as the link
-target and an "External page" label so visitors can tell the destination is
-not a regular page on the site. Result templates and the quick-search overlay
-must handle documents without a WordPress post id. Decide whether external
-links open in the same tab and whether they get `rel="noopener"`.
-
-Validate on write: non-empty title, URL scheme limited to `http`/`https`,
-length limits, and a content markup policy (plain text recommended). Escape all
-rendered output.
-
-### Open decisions
-
-- **Same collection or separate** — indexing into the existing collection is
-  simplest for ranking and pagination, but schema fields (dates, taxonomies,
-  post type facets) must tolerate documents that lack them.
-- **Facet/filter behaviour** — whether "External page" appears as its own
-  post-type facet in the filter UI.
-- **Multisite** — entries are scoped to the current site; respect the network
-  site-use policy and collection naming.
-- **Bulk import** — CSV or CLI import for many entries is out of scope for v1.
-- **Pinned results and synonyms** — confirm that pinning an external page works
-  (pinned results currently refer to WordPress post ids).
-
 ## Verification required for every feature
 
 Test site isolation, feature disablement, unauthorized writes, safe output,
 empty/no-match states, stale frontend responses and failures of the extra
 request. For suggestions also test candidate approval, cache invalidation,
-Unicode quality and representative query cost. For External pages also test
-index sync on create/edit/delete, URL validation, id collisions with posts and
-rendering of hits without a WordPress post id. These are future implementation
+Unicode quality and representative query cost. These are future implementation
 checks; no feature tests or live changes were run during this document audit.
+
+---
+
+# Part 2: Performance
+
+Nothing here has been measured; the impact notes are based on reading the code.
+Measure on a real multisite run (see `typesense.log` written by
+`scripts/wp-typesense.sh` in the site repo) before picking an item up.
+
+Context: the full network is indexed from cron with `wp typesense index`
+(Mon-Sat) and `wp typesense rebuild` (Sun), one site at a time. The items below
+affect how long those runs take and how safe they are.
+
+## P1. Bulk import instead of one upsert per document
+
+**Where:** `AbstractIndexingStrategy::index()` calls
+`documents->upsert()` once per post (`source/php/Indexing/Strategies/AbstractIndexingStrategy.php`),
+driven from the per-post loop in `CLI/Actions/IndexAction.php`.
+
+**Problem:** One HTTP round trip per document. On large sites the network
+latency to Typesense is likely the biggest share of run time.
+
+**Idea:** Collect built documents per batch and send them with Typesense
+`documents->import()` (action `upsert`), then map per-document results back to
+indexed/failed counters. Single-post hooks (save, delete) keep using `index()`.
+
+**Risks / notes:**
+- Strategies are built around one post at a time (`index(WP_Post): bool`), so
+  this needs a batch-capable path in the strategy contract, or a CLI-only
+  helper that uses `buildDocument()` and imports directly.
+- Failure reporting must stay per document (progress bar, warnings,
+  `IndexingLog`).
+- Largest possible win, but also the largest change.
+
+## P2. Skip unchanged documents in the nightly `index` run
+
+**Problem:** In the code reviewed there is no change detection, so `index`
+upserts every published post every night. Save/delete hooks already keep the
+index current, so the nightly run is mostly a safety net.
+
+**Idea:** Store a content hash (or modified timestamp) per document, in post
+meta or in the Typesense document, and skip the build and upsert when it is
+unchanged. Keep a flag (for example `--force`) to bypass the check, and keep
+`rebuild` as the full re-write.
+
+**Risks / notes:**
+- The hash must cover everything that ends up in the document, including
+  enricher output and the `Municipio/TypesenseSearch/...` build filters, or
+  changes made through filters will be missed. Hashing the built document is
+  safest but still pays the cost of building it (see "Not planned" below).
+- Verify first that no change detection exists elsewhere before building one.
+
+## P3. Reduce the cost of `freeMemory()` between posts
+
+**Where:** `IndexAction::freeMemory()` calls `wp_cache_flush_runtime()` after
+every post.
+
+**Problem:** Protects against memory growth, but it also drops in-memory cache
+entries (options, terms, ancestors and similar) that are then re-queried for the
+next post. Possibly noticeable; not measured.
+
+**Idea:** Flush every N posts (for example 50-100) or when memory usage passes
+a threshold, instead of every post. Compare run time and peak memory before and
+after.
+
+## P4. Sensible default batch size
+
+**Where:** `--batch-size` defaults to all posts of a type in a single query
+(`$batchSize === -1`), per the `wp typesense index` help text and
+`IndexAction`.
+
+**Problem:** High memory usage on large post types, and one very long query
+before anything is indexed.
+
+**Idea:** Default to a bounded batch (for example 200) and keep `-1` available
+explicitly. Until then the cron can pass `--batch-size=200`.
+
+**Risks / notes:** Changes default CLI behavior; confirm offset paging stays
+correct when posts are modified during a run.
+
+## P5. Make `rebuild` safe for live search (alias swap)
+
+**Where:** `CLI/Actions/RebuildAction.php` drops the collection, recreates it,
+then re-indexes.
+
+**Problem:** Search is empty or partial for the whole duration of the
+re-index. If the run is cut off (timeout, error, server restart), the index
+stays incomplete until the next run. With PDF extraction and external
+strategies enabled this can be hours per site.
+
+**Idea:** Build into a new, versioned collection and switch a Typesense alias
+(or the configured collection name) once the build succeeds. Drop the old
+collection afterwards. A failed run then leaves the previous index serving
+traffic.
+
+**Risks / notes:**
+- Needs a migration plan: the collection name is a stored setting, and the
+  frontend, pinned results and statistics all resolve it. Aliases require
+  checking `ServerCapabilities` support.
+- Hooks that fire during the rebuild must write to the right collection.
+- Affects availability, not raw speed.
+
+## Smaller items
+
+- **Early exit for PDF indexing.** `--include-pdf` currently runs the
+  attachment count query and loops over every PDF even when "Index PDF"
+  (`OPTION_INDEX_PDF`) is disabled on the site, because the setting is only
+  checked per file in `PdfIndexingStrategy::shouldIndex()`. Check
+  `isIndexPdfEnabled()` before the query in `IndexAction` (and warn, like the
+  existing `pdftotext` check). Same for `--only-pdf`. Low risk, small gain.
+
+## Not planned
+
+- **`apply_filters('the_content')` per post** in `DocumentBuilder::build()`.
+  Expensive (block and shortcode rendering, Modularity modules), but it is what
+  produces the indexed text. Revisit only if profiling shows it dominates after
+  the items above.
+
+## Suggested order
+
+1. Cron-side only, no code change: pass `--batch-size` and decide where
+   `--include-pdf` / `--include-external` run.
+2. Measure per-site run times from the log.
+3. Pick from items P1-P5 based on where the time actually goes. P5 is worth
+   doing regardless of speed if search downtime during Sunday rebuilds matters.
+
+---
+
+# Part 3: Refactoring
+
+Previously tracked in a separate refactor roadmap; everything else in it is
+done. One optional item remains.
+
+## Separate frontend config construction from script injection
+
+`source/php/Frontend/TypesenseConfig.php` still handles locale mapping,
+configuration construction, facets, filters, quick-search selectors and inline
+script injection. A pure config builder plus a small localizer could improve
+testability, but the current file is self-contained. Low urgency; split only
+when a concrete change benefits from it. Preserve public filters and payloads.
